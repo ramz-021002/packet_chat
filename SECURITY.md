@@ -65,7 +65,7 @@ What remains:
 What is done:
 
 - The digest is built from a fixed list of fields, and a test checks that packet contents never appear in it.
-- Digests, questions and answers are not logged. Model errors are logged by type only, and visitors see a general message.
+- Digests, questions and answers are not logged. Model requests pass through Cloudflare's AI Gateway, which stores prompts by default, so each request turns that off and a test checks it. ([model.ts](src/server/model.ts)) Model errors are logged by type only, and visitors see a general message.
 - Visitor addresses and session names are stored for the limits only as a hash with a random salt. The salt and the counts are deleted when the next day's first request arrives.
 - A Content Security Policy allows only this site's scripts, and connections only to this site and the three IP lookup services. ([public/_headers](public/_headers))
 - The app has no secrets. Workers AI is reached through a binding, not a key.

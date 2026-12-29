@@ -7,7 +7,6 @@ import {
   type ConnectionContext,
   type WSMessage,
 } from 'agents'
-import { createAI } from 'agents/models/ai-sdk'
 import { convertToModelMessages, isStepCount, pruneMessages, streamText, wrapLanguageModel, type LanguageModel } from 'ai'
 import type { CaptureStatus } from '../shared/digest'
 import { CaptureStore, parseDigest } from './captureStore'
@@ -22,12 +21,11 @@ import {
   visitorFrom,
   type LimitKind,
 } from './limits'
+import { createModel } from './model'
 import { systemPrompt } from './prompt'
 import { requireLookup } from './requireLookup'
 import { createCaptureTools } from './tools'
 import type { Ticket } from './usageLimiter'
-
-export const MODEL_ID = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 
 const MAX_STEPS = 5
 const MAX_OUTPUT_TOKENS = 500
@@ -77,7 +75,7 @@ export class PacketAgent extends AIChatAgent<Env> {
 
   /** Overridden in tests and in the offline demo, so neither one calls Workers AI. */
   protected chatModel(): Exclude<LanguageModel, string> {
-    return createAI({ binding: this.env.AI })(MODEL_ID)
+    return createModel(this.env.AI)
   }
 
   async onConnect(connection: Connection, ctx: ConnectionContext): Promise<void> {
