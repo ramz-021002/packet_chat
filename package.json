@@ -13,7 +13,9 @@
     "types": "wrangler types",
     "deploy": "npm run build && wrangler deploy",
     "test": "vitest run",
-    "make-sample": "node scripts/make-sample.ts"
+    "make-sample": "node scripts/make-sample.ts",
+    "dev:mock": "vite --mode mock",
+    "preview:mock": "vite build --mode mock && vite preview --mode mock"
   },
   "dependencies": {
     "@ai-sdk/provider": "^4.0.43",

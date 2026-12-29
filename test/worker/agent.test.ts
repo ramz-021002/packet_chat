@@ -24,6 +24,21 @@ describe('PacketAgent session data', () => {
     expect(status.flagCounts).toEqual({ high: 0, medium: 0, low: 0 })
   })
 
+  it('keeps the conversation for the same capture and clears it for a different one', async () => {
+    const { stub } = newAgent()
+    await stub.loadCapture(sampleDigest())
+    const count = () => runInDurableObject(stub, (agent) => agent.messages.length)
+    await runInDurableObject(stub, (agent) =>
+      agent.persistMessages([{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hello' }] }]),
+    )
+    await stub.loadCapture({ ...sampleDigest(), createdAt: new Date().toISOString() })
+    expect(await count()).toBe(1)
+    const other = sampleDigest()
+    other.summary.totalPackets += 1
+    await stub.loadCapture(other)
+    expect(await count()).toBe(0)
+  })
+
   it('keeps sessions apart', async () => {
     const first = newAgent()
     const second = newAgent()

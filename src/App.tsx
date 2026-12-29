@@ -15,9 +15,13 @@ import {
   getPublicGraphNodes,
 } from './lib/exportCapture'
 import { computeFlags, type FlagResult } from './lib/flags'
+import { buildDigest } from './lib/buildDigest'
+import { getSessionId, startNewSession } from './lib/session'
+import type { Digest } from './shared/digest'
 import { PacketTable } from './components/PacketTable'
 import { HexDump } from './components/HexDump'
 import { FlagsSummary } from './components/FlagsSummary'
+import { ChatPanel } from './components/ChatPanel'
 import './App.css'
 
 function GitHubMark() {
@@ -63,6 +67,8 @@ function App() {
   const [theme, setTheme] = useState<UiTheme>(() => getInitialTheme())
   const [selectedPacket, setSelectedPacket] = useState<PacketRecord | null>(null)
   const [flags, setFlags] = useState<FlagResult | null>(null)
+  const [digest, setDigest] = useState<Digest | null>(null)
+  const [sessionId, setSessionId] = useState(getSessionId)
 
   function setUiTheme(next: UiTheme) {
     setTheme(next)
@@ -242,6 +248,8 @@ function App() {
     }
   }, [graph, denseGraphMode, layoutOpts, theme, flags])
 
+  const openIps = useMemo(() => (graph ? new Set(graph.nodes.map((node) => node.ip)) : null), [graph])
+
   const topTalkers = useMemo(() => {
     if (!graph) {
       return []
@@ -333,16 +341,37 @@ function App() {
     try {
       const arrayBuffer = await file.arrayBuffer()
       const result = parsePcapFileToGraph(arrayBuffer)
+      const flagResult = computeFlags(result)
       setGraph(result)
-      setFlags(computeFlags(result))
+      setFlags(flagResult)
+      setDigest(buildDigest(result, flagResult))
     } catch (caughtError) {
       const message =
         caughtError instanceof Error ? caughtError.message : 'Unknown parsing error occurred.'
       setGraph(null)
+      setDigest(null)
       setError(message)
     } finally {
       setIsParsing(false)
     }
+  }
+
+  async function handleTrySample() {
+    try {
+      const response = await fetch('/sample.pcap')
+      if (!response.ok) {
+        throw new Error('The sample capture could not be loaded.')
+      }
+      await handleFileChange(new File([await response.arrayBuffer()], 'sample.pcap'))
+    } catch {
+      setError('The sample capture could not be loaded.')
+    }
+  }
+
+  // Only moves the graph. Unlike clicking a host, it does not look the address up.
+  function handleChatIp(ip: string) {
+    focusNodeOnGraph(ip)
+    graphContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   return (
@@ -388,7 +417,7 @@ function App() {
         <h1>Network Packet Analyzer</h1>
         <p className="intro">
           Upload a classic <strong>.pcap</strong> file, decode Ethernet + IPv4 traffic directly in
-          your browser, and inspect how hosts communicate.
+          your browser, inspect how hosts communicate, and ask questions about it in plain language.
         </p>
       </header>
 
@@ -403,15 +432,28 @@ function App() {
           accept=".pcap,application/vnd.tcpdump.pcap"
           onChange={(event) => {
             const file = event.target.files?.[0] ?? null
+            event.target.value = '' // lets the same file be opened again
             void handleFileChange(file)
           }}
         />
         <p className="file-caption">{selectedFileName || 'No file selected yet.'}</p>
+        <button type="button" className="export-btn sample-button" onClick={() => void handleTrySample()}>
+          Try a sample
+        </button>
         <p className="hint">Current parser supports classic PCAP with Ethernet link type.</p>
       </section>
 
       {isParsing && <p className="status">Parsing capture...</p>}
       {error && <p className="status error">{error}</p>}
+
+      <ChatPanel
+        sessionId={sessionId}
+        digest={digest}
+        openIps={openIps}
+        onSelectIp={graph ? handleChatIp : null}
+        onNewSession={() => setSessionId(startNewSession())}
+        onDeleted={() => setDigest(null)}
+      />
 
       {graph && (
         <>

@@ -40,6 +40,9 @@ export class PacketAgent extends AIChatAgent<Env> {
   @callable()
   async loadCapture(input: unknown): Promise<CaptureStatus> {
     const digest = parseDigest(input)
+    // Reopening the same file keeps the conversation. A different one starts fresh,
+    // so answers about the old capture cannot be mistaken for answers about the new one.
+    if (this.captures.isDifferentFrom(digest)) await this.clearMessages()
     this.ctx.storage.transactionSync(() => this.captures.save(digest))
     return this.captures.status()
   }
@@ -53,10 +56,16 @@ export class PacketAgent extends AIChatAgent<Env> {
   @callable()
   async clearSession(): Promise<CaptureStatus> {
     this.ctx.storage.transactionSync(() => this.captures.clear())
-    // Same frame the SDK's own clear button sends. It stops any running answer, deletes the
-    // messages and stream buffers, and tells every open tab. No tab is left out of that notice.
-    await this.sdkOnMessage({ id: '' } as Connection, JSON.stringify({ type: 'cf_agent_chat_clear' }))
+    await this.clearMessages()
     return this.captures.status()
+  }
+
+  /**
+   * Replays the frame the SDK's own clear button sends. It stops any running answer, deletes
+   * the messages and stream buffers, and tells every open tab.
+   */
+  private async clearMessages(): Promise<void> {
+    await this.sdkOnMessage({ id: '' } as Connection, JSON.stringify({ type: 'cf_agent_chat_clear' }))
   }
 
   /** The app has no shared state, so clients may not write any. */

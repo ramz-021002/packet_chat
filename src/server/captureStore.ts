@@ -139,6 +139,14 @@ export class CaptureStore {
     return row ? (JSON.parse(row.data) as Meta) : null
   }
 
+  /** True when a capture is stored and the new one is not the same file opened again. */
+  isDifferentFrom(digest: Digest): boolean {
+    const meta = this.meta()
+    if (!meta) return false
+    const stored = [meta.summary, meta.timeline, meta.truncated]
+    return JSON.stringify(stored) !== JSON.stringify([digest.summary, digest.timeline, digest.truncated])
+  }
+
   status(): CaptureStatus {
     const meta = this.meta()
     const flagCounts = { high: 0, medium: 0, low: 0 }
