@@ -1,0 +1,9 @@
+{
+  "extends": "./client.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.test-unit.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["../test/unit"],
+  "exclude": []
+}

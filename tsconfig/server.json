@@ -1,0 +1,9 @@
+{
+  // The Worker and Durable Objects, and the offline versions in dev.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.server.tsbuildinfo",
+    "target": "ES2022"
+  },
+  "include": ["../worker-configuration.d.ts", "../src/server", "../src/shared", "../dev"]
+}

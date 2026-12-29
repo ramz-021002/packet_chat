@@ -125,6 +125,7 @@ The Neuron limits are in [wrangler.jsonc](wrangler.jsonc) and the others are in 
 | [dev](dev) | The offline Worker with a scripted or local model |
 | [scripts](scripts) | The generator for the sample capture |
 | [test](test) | `unit` runs in Node, `worker` runs in the Workers runtime |
+| [tsconfig](tsconfig) | TypeScript settings for each part, on top of one shared `base.json` |
 
 ## Credit
 
