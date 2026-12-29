@@ -10,7 +10,13 @@ export class PacketAgent extends RealPacketAgent {
   protected chatModel(): LanguageModel {
     const { LOCAL_MODEL, LOCAL_MODEL_URL } = this.env
     if (LOCAL_MODEL && LOCAL_MODEL_URL) {
-      return createOpenAICompatible({ name: 'local', baseURL: LOCAL_MODEL_URL, includeUsage: true })(LOCAL_MODEL)
+      return createOpenAICompatible({
+        name: 'local',
+        baseURL: LOCAL_MODEL_URL,
+        includeUsage: true,
+        // Llama 3.3 does not reason first, and hidden reasoning would use up the answer's token limit.
+        transformRequestBody: (body) => ({ ...body, reasoning_effort: 'none' }),
+      })(LOCAL_MODEL)
     }
     return createFakeModel(this.env.FAKE_MODEL_DELAY_MS ?? 0)
   }

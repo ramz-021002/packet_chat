@@ -121,6 +121,9 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
   const [draft, setDraft] = useState('')
   const [unreachable, setUnreachable] = useState(false)
   const logRef = useRef<HTMLDivElement | null>(null)
+  // Follow new text only until the reader scrolls up.
+  const following = useRef(true)
+  const lastScrollTop = useRef(0)
 
   const agent = useAgent({
     agent: 'PacketAgent',
@@ -156,8 +159,15 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
 
   useEffect(() => {
     const log = logRef.current
-    if (log) log.scrollTop = log.scrollHeight
+    if (log && following.current) log.scrollTop = log.scrollHeight
   }, [messages, busy, error])
+
+  function trackScroll(log: HTMLDivElement) {
+    // Only moving up stops following. New text also adds distance from the bottom, but nobody scrolled.
+    if (log.scrollHeight - log.clientHeight - log.scrollTop < 8) following.current = true
+    else if (log.scrollTop < lastScrollTop.current) following.current = false
+    lastScrollTop.current = log.scrollTop
+  }
 
   // A refused WebSocket gives the page no reason, so after a while explain what it may be.
   useEffect(() => {
@@ -181,6 +191,7 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
     if (!text || !canAsk) return
     clearError()
     setDraft('')
+    following.current = true
     void sendMessage({ text })
   }
 
@@ -215,7 +226,14 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
         </p>
       </header>
 
-      <div className="chat-log" ref={logRef} role="log" aria-label="Conversation" tabIndex={0}>
+      <div
+        className="chat-log"
+        ref={logRef}
+        onScroll={(event) => trackScroll(event.currentTarget)}
+        role="log"
+        aria-label="Conversation"
+        tabIndex={0}
+      >
         {messages.length === 0 && status?.loaded && (
           <div className="chat-start">
             <p>Every answer comes from the capture&apos;s own data, and you can open the rows behind it.</p>
