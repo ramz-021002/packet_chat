@@ -66,13 +66,17 @@ npm run deploy
 
 One deploy publishes the page, the Worker and both Durable Objects. No API keys or secrets are needed.
 
-### From GitHub
+### Automatic checks and deploys
 
-[GitHub Actions](.github/workflows/ci.yml) runs lint, type check, tests and build on every push and pull request. When `main` passes, it can also deploy and check the live site. To turn that on in your own copy:
+[GitHub Actions](.github/workflows/ci.yml) runs lint, type check, tests and build on every push and pull request.
 
-1. Create an environment named `production` that only `main` can use.
-2. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to it as secrets. The "Edit Cloudflare Workers" token template has the permissions it needs.
-3. Set the repository variable `DEPLOY_ENABLED` to `true`, and change the site address in the workflow to yours.
+Cloudflare is connected to this repository and deploys every push to `main`. Its build command runs the checks again, so a failing commit is not deployed:
+
+```bash
+npm run lint && npm test && npm run build
+```
+
+To set this up for your own copy, open the Worker in the Cloudflare dashboard, go to **Settings > Build**, connect the repository and use that build command. Leave preview builds off, because each preview would count its usage limits separately.
 
 ## How it works
 

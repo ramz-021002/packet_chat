@@ -69,7 +69,7 @@ What is done:
 - Visitor addresses and session names are stored for the limits only as a hash with a random salt. The salt and the counts are deleted when the next day's first request arrives.
 - A Content Security Policy allows only this site's scripts, and connections only to this site and the three IP lookup services. ([public/_headers](public/_headers))
 - The app has no secrets. Workers AI is reached through a binding, not a key.
-- The deploy token is stored in a GitHub environment that only `main` can use, and only the deploy step can read it. Pull requests never get it. Actions are pinned to a commit. ([ci.yml](.github/workflows/ci.yml))
+- GitHub holds no deploy token. Cloudflare keeps its own and deploys only `main`, and the GitHub checks can only read the code. Actions are pinned to a commit. ([ci.yml](.github/workflows/ci.yml))
 
 What remains:
 
