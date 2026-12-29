@@ -54,6 +54,9 @@ export type PortTotals = Digest['flows'][number]['topPorts'][number]
 export class CaptureStore {
   private readonly sql: SqlTag
 
+  /** Kept in memory, so asking for the status again reads no rows. */
+  private cachedStatus: CaptureStatus | null = null
+
   constructor(sql: SqlTag) {
     this.sql = sql
   }
@@ -102,6 +105,7 @@ export class CaptureStore {
   }
 
   clear(): void {
+    this.cachedStatus = null
     void this.sql`DELETE FROM capture_meta`
     void this.sql`DELETE FROM capture_hosts`
     void this.sql`DELETE FROM capture_flows`
@@ -148,6 +152,11 @@ export class CaptureStore {
   }
 
   status(): CaptureStatus {
+    this.cachedStatus ??= this.readStatus()
+    return this.cachedStatus
+  }
+
+  private readStatus(): CaptureStatus {
     const meta = this.meta()
     const flagCounts = { high: 0, medium: 0, low: 0 }
     for (const flag of this.flags({})) flagCounts[flag.severity] += flag.count

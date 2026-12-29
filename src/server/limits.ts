@@ -6,7 +6,27 @@ const NEURONS_PER_OUTPUT_TOKEN = 204_805 / 1_000_000
 export const QUESTION_ESTIMATE = 400
 
 export const SESSION_LIMITS = { question: 6, capture: 10 } as const // per minute
-export const DAILY_CAPTURES = { visitor: 40, everyone: 300 } as const
+
+/** WebSocket frames per minute in one session. The page sends only a few for each question. */
+export const FRAMES_PER_MINUTE = 40
+
+/**
+ * Database rows each action writes, measured in the local runtime and rounded up.
+ * The Workers free plan allows 100,000 a day for the whole account. Past that, no
+ * Durable Object on the account can start until midnight UTC.
+ */
+export const WRITES = { newSession: 80, question: 60 } as const
+
+/** Storing a digest replaces the old one, and both the delete and the insert count. */
+export function captureWrites(rows: number): number {
+  return 60 + 3 * rows
+}
+
+/** The Neuron limits are in wrangler.jsonc. */
+export const DAILY_LIMITS = {
+  writes: { visitor: 15_000, everyone: 70_000 },
+  visits: { visitor: 300, everyone: 4_000 },
+} as const
 
 export const RETENTION_DAYS = 30
 

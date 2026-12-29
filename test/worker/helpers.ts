@@ -31,6 +31,8 @@ interface ChatResponse {
 
 export interface TestClient {
   send(frame: unknown): void
+  /** Resolves with the code when the server closes the connection. */
+  closed: Promise<number>
   /** Sends one question and waits for the end of the answer. */
   ask(text: string, message?: object): Promise<{ refused: boolean; body: string }>
   /** Calls an agent method over the socket. */
@@ -47,8 +49,10 @@ export async function connect(name: string, visitor = crypto.randomUUID()): Prom
   socket.accept()
 
   const send = (frame: unknown) => socket.send(typeof frame === 'string' ? frame : JSON.stringify(frame))
+  const closed = new Promise<number>((resolve) => socket.addEventListener('close', (event) => resolve(event.code)))
   return {
     send,
+    closed,
     call: (method, ...args) =>
       new Promise((resolve) => {
         const id = crypto.randomUUID()

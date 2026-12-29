@@ -15,6 +15,7 @@
     "test": "vitest run",
     "make-sample": "node scripts/make-sample.ts",
     "dev:mock": "vite --mode mock",
+    "dev:local": "vite --mode local-model",
     "preview:mock": "vite build --mode mock && vite preview --mode mock"
   },
   "dependencies": {
@@ -29,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.112",
     "@babel/core": "^8.1.9",
     "@babel/plugin-proposal-decorators": "^8.1.7",
     "@cloudflare/vite-plugin": "^1.72.4",

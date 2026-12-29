@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers'
 import { runInDurableObject } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 import { MAX_DIGEST_BYTES } from '../../src/shared/digest'
@@ -56,6 +57,20 @@ describe('PacketAgent session data', () => {
     expect(await runInDurableObject(stub, (agent) => agent.messages.length)).toBe(1)
     expect((await stub.clearSession()).loaded).toBe(false)
     expect(await runInDurableObject(stub, (agent) => agent.messages.length)).toBe(0)
+  })
+})
+
+describe('PacketAgent expiry', () => {
+  it('schedules its own deletion and leaves nothing behind', async () => {
+    const { name, stub } = newAgent()
+    await connect(name)
+    await stub.loadCapture(sampleDigest())
+    const due = await runInDurableObject(stub, async (agent) => (await agent.listSchedules()).map((s) => s.time * 1000))
+    expect(due).toHaveLength(1)
+    expect(due[0]).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000)
+
+    await runInDurableObject(stub, (agent) => agent.expireSession()).catch(() => {}) // destroying it resets it
+    await expect.poll(async () => (await env.PacketAgent.getByName(name).getStatus()).loaded).toBe(false)
   })
 })
 

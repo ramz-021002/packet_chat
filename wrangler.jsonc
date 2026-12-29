@@ -11,11 +11,12 @@
   },
   // Workers AI. The binding needs no API key.
   "ai": { "binding": "AI" },
-  // Daily AI budget in Neurons. The Workers free plan includes 10,000 a day.
-  "vars": { "DAILY_NEURONS": 9000, "VISITOR_DAILY_NEURONS": 3000 },
+  // Daily AI budget in Neurons. The Workers free plan includes 10,000 a day, then requests fail.
+  // Local development has its own budget of 2,000 (vite.config.ts), so the two stay under it together.
+  "vars": { "DAILY_NEURONS": 7000, "VISITOR_DAILY_NEURONS": 2000 },
   // Connections per minute from one visitor. Counted per Cloudflare location.
   "ratelimits": [
-    { "name": "CONNECT_LIMITER", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } }
+    { "name": "CONNECT_LIMITER", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } }
   ],
   // Request logs would record session names, which work as access keys, so they stay off.
   "observability": { "enabled": false },

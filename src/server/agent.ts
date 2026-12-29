@@ -13,6 +13,7 @@ import type { CaptureStatus } from '../shared/digest'
 import { CaptureStore, parseDigest } from './captureStore'
 import { checkFrame } from './chatGuard'
 import {
+  FRAMES_PER_MINUTE,
   LIMIT_MESSAGES,
   neuronsFor,
   QUESTION_ESTIMATE,
@@ -31,7 +32,8 @@ const MAX_STEPS = 5
 const MAX_OUTPUT_TOKENS = 500
 const MESSAGES_FOR_MODEL = 10
 const INTERRUPTED = 'The answer was interrupted. Ask again.'
-const EXPIRY_KEY = 'expiry-schedule'
+const EXPIRY_KEY = 'expiry'
+const DAY_MS = 24 * 60 * 60 * 1000
 
 interface ConnectionState {
   visitor: string
@@ -56,6 +58,9 @@ export class PacketAgent extends AIChatAgent<Env> {
   /** Usage charges for questions being answered now, by request id. */
   private readonly tickets = new Map<string, Ticket>()
 
+  /** Frames received in the current minute. Memory is enough, because a busy session stays awake. */
+  private frames = { minute: 0, count: 0 }
+
   /** The SDK's own handler for every frame: chat, method calls and state. */
   private readonly sdkOnMessage: (connection: Connection, message: WSMessage) => void | Promise<void>
 
@@ -74,22 +79,23 @@ export class PacketAgent extends AIChatAgent<Env> {
     return createAI({ binding: this.env.AI })(MODEL_ID)
   }
 
-  onConnect(connection: Connection, ctx: ConnectionContext): void {
+  async onConnect(connection: Connection, ctx: ConnectionContext): Promise<void> {
     connection.setState({ visitor: visitorFrom(ctx.request.headers) } satisfies ConnectionState)
+    await this.renewExpiry()
   }
 
   @callable()
   async loadCapture(input: unknown): Promise<CaptureStatus> {
     const digest = parseDigest(input)
     if (!this.allowInSession('capture')) throw new Error(LIMIT_MESSAGES.session)
-    const reservation = await this.limiter().reserveCapture(visitorOf(getCurrentAgent().connection))
+    const rows = digest.hosts.length + digest.flows.length + digest.ports.length + digest.flags.length
+    const reservation = await this.limiter().reserveCapture(visitorOf(getCurrentAgent().connection), rows)
     if (!reservation.ok) throw new Error(LIMIT_MESSAGES[reservation.scope])
 
     // Reopening the same file keeps the conversation. A different one starts fresh,
     // so answers about the old capture cannot be mistaken for answers about the new one.
     if (this.captures.isDifferentFrom(digest)) await this.clearMessages()
     this.ctx.storage.transactionSync(() => this.captures.save(digest))
-    await this.renewExpiry()
     return this.captures.status()
   }
 
@@ -106,9 +112,9 @@ export class PacketAgent extends AIChatAgent<Env> {
     return this.captures.status()
   }
 
-  /** Runs on a schedule when a session has not been used for a while. Clients cannot call it. */
+  /** Runs on a schedule when a session has not been opened for a while. Clients cannot call it. */
   async expireSession(): Promise<void> {
-    await this.clearSession()
+    await this.destroy()
   }
 
   /** The app has no shared state, so clients may not write any. */
@@ -146,6 +152,10 @@ export class PacketAgent extends AIChatAgent<Env> {
   }
 
   private async guardMessage(connection: Connection, message: WSMessage): Promise<void> {
+    const minute = Math.floor(Date.now() / 60_000)
+    if (this.frames.minute !== minute) this.frames = { minute, count: 0 }
+    if (++this.frames.count > FRAMES_PER_MINUTE) return connection.close(1008, LIMIT_MESSAGES.session)
+
     const verdict = checkFrame(message, (id) => this.messages.some((stored) => stored.id === id))
     if (verdict.action === 'pass') return this.sdkOnMessage(connection, message)
     if (verdict.action === 'reject') return refuseQuestion(connection, verdict.requestId, verdict.reason)
@@ -159,7 +169,6 @@ export class PacketAgent extends AIChatAgent<Env> {
     if (!reservation.ok) return refuseQuestion(connection, requestId, LIMIT_MESSAGES[reservation.scope])
 
     this.tickets.set(requestId, reservation.ticket)
-    await this.renewExpiry()
     await this.sdkOnMessage(connection, frame)
   }
 
@@ -190,11 +199,13 @@ export class PacketAgent extends AIChatAgent<Env> {
     return this.env.UsageLimiter.getByName('global')
   }
 
+  /** Moves the deletion date back, at most once a day to save database writes. */
   private async renewExpiry(): Promise<void> {
-    const previous = this.ctx.storage.kv.get<string>(EXPIRY_KEY)
-    if (previous) await this.cancelSchedule(previous)
-    const next = await this.schedule(RETENTION_DAYS * 24 * 60 * 60, 'expireSession')
-    this.ctx.storage.kv.put(EXPIRY_KEY, next.id)
+    const previous = this.ctx.storage.kv.get<{ id: string; at: number }>(EXPIRY_KEY)
+    if (previous && Date.now() - previous.at < DAY_MS) return
+    if (previous) await this.cancelSchedule(previous.id)
+    const { id } = await this.schedule((RETENTION_DAYS * DAY_MS) / 1000, 'expireSession')
+    this.ctx.storage.kv.put(EXPIRY_KEY, { id, at: Date.now() })
   }
 
   /**

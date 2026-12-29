@@ -1,6 +1,6 @@
 import { routeAgentRequest } from 'agents'
 import { z } from 'zod'
-import { visitorFrom } from './limits'
+import { LIMIT_MESSAGES, visitorFrom } from './limits'
 
 export { PacketAgent } from './agent'
 export { UsageLimiter } from './usageLimiter'
@@ -38,6 +38,8 @@ async function checkAccess(
 
   const { success } = await env.CONNECT_LIMITER.limit({ key: visitorFrom(request.headers) })
   if (!success) return refuse(429, 'Too many requests')
+  const admission = await env.UsageLimiter.getByName('global').admit(visitorFrom(request.headers), route.name)
+  if (!admission.ok) return refuse(429, LIMIT_MESSAGES[admission.scope])
 }
 
 function refuse(status: number, message: string): Response {

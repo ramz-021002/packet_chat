@@ -1,11 +1,22 @@
 import { env } from 'cloudflare:workers'
 import { runInDurableObject } from 'cloudflare:test'
-import { describe, expect, it } from 'vitest'
-import { DAILY_CAPTURES, LIMIT_MESSAGES, neuronsFor, QUESTION_ESTIMATE, SESSION_LIMITS } from '../../src/server/limits'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  captureWrites,
+  DAILY_LIMITS,
+  FRAMES_PER_MINUTE,
+  LIMIT_MESSAGES,
+  neuronsFor,
+  QUESTION_ESTIMATE,
+  SESSION_LIMITS,
+  WRITES,
+} from '../../src/server/limits'
 import { connect, newAgent, sampleDigest } from './helpers'
 
 const newLimiter = () => env.UsageLimiter.getByName(crypto.randomUUID())
 const globalLimiter = () => env.UsageLimiter.getByName('global')
+
+afterEach(() => vi.restoreAllMocks())
 
 describe('UsageLimiter', () => {
   it('stops one visitor without stopping the others', async () => {
@@ -31,10 +42,31 @@ describe('UsageLimiter', () => {
     expect(await limiter.reserveQuestion('a')).toEqual({ ok: false, scope: 'visitor' })
   })
 
-  it('limits capture loads', async () => {
+  it('limits database writes, counting a large capture as more than a small one', async () => {
     const limiter = newLimiter()
-    for (let i = 0; i < DAILY_CAPTURES.visitor; i++) expect((await limiter.reserveCapture('a')).ok).toBe(true)
-    expect(await limiter.reserveCapture('a')).toEqual({ ok: false, scope: 'visitor' })
+    const load = async (visitor: string, rows: number) => {
+      let loads = 0
+      while ((await limiter.reserveCapture(visitor, rows)).ok) loads++
+      return loads
+    }
+    const large = await load('a', 550)
+    expect(large).toBe(Math.floor(DAILY_LIMITS.writes.visitor / captureWrites(550)))
+    expect(await load('b', 50)).toBeGreaterThan(large)
+  })
+
+  it('charges a session for its tables once a day and limits visits', async () => {
+    const limiter = newLimiter()
+    for (let i = 0; i < DAILY_LIMITS.visits.visitor; i++) expect((await limiter.admit('a', 'same')).ok).toBe(true)
+    expect(await limiter.admit('a', 'same')).toEqual({ ok: false, scope: 'visitor' })
+    let sessions = 0
+    while ((await limiter.admit('b', `new ${sessions}`)).ok) sessions++
+    expect(sessions).toBe(Math.floor(DAILY_LIMITS.writes.visitor / WRITES.newSession))
+  })
+
+  it('stays inside the Workers free plan at every limit', () => {
+    // Each visit also writes two counter rows here, which are not charged to the write budget.
+    expect(DAILY_LIMITS.writes.everyone + 2 * DAILY_LIMITS.visits.everyone).toBeLessThan(100_000)
+    expect(env.DAILY_NEURONS + 2_000).toBeLessThan(10_000) // 2,000 is the local development budget
   })
 
   it('never stores an address and drops old days', async () => {
@@ -105,6 +137,35 @@ describe('chat through the Worker', () => {
     })
   })
 
+  it('closes a connection that floods the session', async () => {
+    const { client } = await openCapture()
+    for (let i = 0; i < FRAMES_PER_MINUTE; i++) client.send({ type: 'rpc', id: `${i}`, method: 'getStatus', args: [] })
+    expect(await client.closed).toBe(1008)
+  })
+
+  it('refuses a visitor who opens too many sessions', async () => {
+    const visitor = '198.51.100.77'
+    for (let i = 0; (await globalLimiter().admit(visitor, `s${i}`)).ok; i++);
+    await expect(connect(crypto.randomUUID(), visitor)).rejects.toThrow('429')
+  })
+
+  it('writes no more rows than each action is charged for', async () => {
+    const { name, stub } = newAgent()
+    const written = await countWrites(stub)
+    const client = await connect(name)
+    await client.call('getStatus')
+    expect(written()).toBeLessThanOrEqual(WRITES.newSession)
+    const digest = sampleDigest()
+    const rows = digest.hosts.length + digest.flows.length + digest.ports.length + digest.flags.length
+    for (let i = 0; i < 2; i++) {
+      await client.call('loadCapture', digest)
+      expect(written()).toBeLessThanOrEqual(captureWrites(rows))
+    }
+    await client.ask('is anything scanning?')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(written()).toBeLessThanOrEqual(WRITES.question)
+  })
+
   it('hides model error details', async () => {
     const { client } = await openCapture()
     const { body } = await client.ask('fail please')
@@ -133,4 +194,19 @@ function usedToday(): Promise<number> {
       .toArray()
     return row?.amount ?? 0
   })
+}
+
+/** Counts rows written by every Durable Object in this test, including the limiter. Resets on each read. */
+async function countWrites(stub: DurableObjectStub): Promise<() => number> {
+  const cursors: SqlStorageCursor<Record<string, SqlStorageValue>>[] = []
+  await runInDurableObject(stub, (_instance, { storage }) => {
+    const prototype = Object.getPrototypeOf(storage.sql) as SqlStorage
+    const exec = prototype.exec
+    vi.spyOn(prototype, 'exec').mockImplementation(function (this: SqlStorage, ...args) {
+      const cursor = exec.apply(this, args)
+      cursors.push(cursor)
+      return cursor as never
+    })
+  })
+  return () => cursors.splice(0).reduce((sum, cursor) => sum + cursor.rowsWritten, 0)
 }
