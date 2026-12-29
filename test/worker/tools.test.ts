@@ -2,8 +2,8 @@ import { runInDurableObject } from 'cloudflare:test'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { SAMPLE } from '../../scripts/sampleCapture'
 import { CaptureStore, type SqlTag } from '../../src/server/captureStore'
-import { createCaptureTools } from '../../src/server/tools'
-import { LIMITS } from '../../src/shared/digest'
+import { createCaptureTools, HARMLESS_CAUSES } from '../../src/server/tools'
+import { LIMITS, RULES } from '../../src/shared/digest'
 import { newAgent, sampleDigest } from './helpers'
 
 type Tools = ReturnType<typeof createCaptureTools>
@@ -63,6 +63,18 @@ describe('capture tools', () => {
     expect(result.flags[0].evidence).toEqual([
       `Source ${SAMPLE.scanner} contacted ${SAMPLE.scanPorts.length} different ports on target ${SAMPLE.scanTarget}`,
     ])
+  })
+
+  it('listFlags says which flags a filter left out, most serious first', async () => {
+    const high = await run('listFlags', { severity: 'high' })
+    expect(high.otherFlags[0]).toContain('High Outbound Volume (medium)')
+    expect(high.otherFlags[0]).toContain(SAMPLE.uploader)
+    expect(high.otherFlags.join()).not.toContain('Port Scan')
+    expect((await run('listFlags', {})).otherFlags).toEqual([])
+  })
+
+  it('has a harmless cause for every rule', () => {
+    expect(Object.keys(HARMLESS_CAUSES).sort()).toEqual([...RULES].sort())
   })
 
   it('getHost joins traffic, flows and flags, including for the scan target', async () => {

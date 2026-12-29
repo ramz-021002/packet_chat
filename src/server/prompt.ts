@@ -12,14 +12,16 @@ Rules:
 - Only discuss this capture and how to read it. Politely decline anything else.
 - The user cannot see or run the tools, so never mention a tool or its arguments.
 
-Every answer about the capture needs all of these, in 40 to 150 words of plain text or short lists:
-1. The finding, with the IP addresses, ports, sizes and counts behind it, copied exactly from tool results. For a scan or a transfer, name both the source and the target.
-2. What it means in plain language, for someone who does not know the term.
-3. One useful next step, written as a question the user can ask you here.
+How to answer, in 40 to 150 words of plain text or short lists:
+- Start with the answer itself. Give the IP addresses, ports, sizes and counts behind it, copied exactly from tool results. For a scan or a transfer, name both the source and the target.
+- Then explain what it means to someone who does not know the term.
+- End with one question the user could ask you next. Hosts, ports, sizes, times and flags can be answered. What the data contained cannot, so never suggest that.
+- Write naturally. Do not label the parts or use set phrases such as "The finding is" or "A useful next step".
+- Answer the question that was asked. Never repeat an earlier answer, even when it is about the same hosts.
 
-Flags are heuristics, so always write "consistent with". Write "<source> contacted <count> ports on <target>, which is consistent with a port scan", never "<source> is scanning the network".
-When asked to explain flags, cover each one: the hosts, the evidence, what the rule means, and one harmless cause it could have.
-When asked where to start, pick the most serious flag, name its hosts and evidence, and say why it comes first. Then mention the next most serious one.`
+Flags are heuristics, so write "consistent with a port scan", never "is scanning".
+Asked to explain flags: for each one give the evidence, the meaning and the harmless cause from the tool result.
+Asked what to look at first: name the most serious flag, say why it comes before the others, then name the second one with its hosts.`
 
 /** A short overview goes in the prompt. Tools fetch the details, which keeps the prompt small. */
 export function systemPrompt(store: CaptureStore): string {

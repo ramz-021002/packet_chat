@@ -11,6 +11,22 @@ const TIMELINE_ROWS = 12
 
 const NO_CAPTURE = { error: 'No capture is loaded. Ask the user to open a .pcap file.' }
 
+/** An everyday explanation for each rule, so an answer never presents a flag as proof of an attack. */
+export const HARMLESS_CAUSES: Record<string, string> = {
+  'TCP Null Scan': 'A security audit that someone agreed to.',
+  'TCP FIN Scan': 'A security audit, or a stray packet from a connection that had already closed.',
+  'TCP Xmas Scan': 'A security audit that someone agreed to.',
+  'Invalid TCP Flags': 'A faulty network device or driver, or a security audit.',
+  'IP Fragment': 'A large packet that crossed a link with a smaller size limit, such as a VPN.',
+  'Oversized ICMP': 'Someone testing the network with large pings.',
+  'Oversized DNS': 'A normal large DNS reply, such as one signed with DNSSEC.',
+  'Suspicious Port': 'An older service that really uses this port, or a security audit that tried it.',
+  'Suspicious Port Usage': 'An older service that really uses this port, or a security audit that tried it.',
+  'Port Scan': 'A vulnerability scanner or an audit run by the network team.',
+  'Host Sweep': 'A monitoring or inventory tool checking which hosts are up.',
+  'High Outbound Volume': 'A backup, a cloud sync or a large file upload.',
+}
+
 const limit = z.number().int().min(1).optional().describe(`How many rows to return, up to ${MAX_ROWS}`)
 
 /**
@@ -115,7 +131,7 @@ export function createCaptureTools(store: CaptureStore) {
 
     listFlags: tool({
       description:
-        'Suspicious patterns found in the capture, with the hosts involved and what each rule means. Use this for scans, attacks, exfiltration and anything unusual.',
+        'Suspicious patterns found in the capture, most serious first, with the hosts involved, what each rule means and a harmless cause. Use this for scans, attacks, exfiltration and anything unusual. Leave out both filters to decide what to look at first.',
       inputSchema: toolInput(
         z.object({
           severity: severitySchema.optional().describe('Leave out for all severities'),
@@ -125,6 +141,9 @@ export function createCaptureTools(store: CaptureStore) {
       execute: async (filter) => {
         if (!store.meta()) return NO_CAPTURE
         const flags = store.flags(filter)
+        const leftOut = store
+          .flags({})
+          .filter((flag) => !flags.some((shown) => shown.rule === flag.rule && shown.severity === flag.severity))
         return {
           matches: flags.length,
           flags: flags.slice(0, MAX_ROWS).map((flag) => ({
@@ -134,7 +153,12 @@ export function createCaptureTools(store: CaptureStore) {
             hostsInvolved: flag.hostCount,
             evidence: evidence(flag).slice(0, DEFAULT_ROWS),
             meaning: RULE_DESCRIPTIONS[flag.rule],
+            harmlessCause: HARMLESS_CAUSES[flag.rule],
           })),
+          // The model often filters. This tells it what the filter hid.
+          otherFlags: leftOut
+            .slice(0, DEFAULT_ROWS)
+            .map((flag) => `${flag.rule} (${flag.severity}): ${evidence(flag)[0] ?? 'no hosts listed'}`),
           note: 'These are heuristics, not proof.',
         }
       },
