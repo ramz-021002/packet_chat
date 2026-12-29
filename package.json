@@ -11,7 +11,9 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "types": "wrangler types",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "test": "vitest run",
+    "make-sample": "node scripts/make-sample.ts"
   },
   "dependencies": {
     "@ai-sdk/provider": "^4.0.43",
