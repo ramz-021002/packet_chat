@@ -1605,6 +1605,12 @@ button.chat-ip:hover {
   font-size: 0.8125rem;
 }
 
+.chat-unchecked {
+  margin: 0.6rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
 .chat-sources summary {
   width: fit-content;
   cursor: pointer;

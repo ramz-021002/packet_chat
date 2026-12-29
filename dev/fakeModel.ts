@@ -10,7 +10,7 @@ type StreamPart = StreamResult['stream'] extends ReadableStream<infer P> ? P : n
  * It picks a tool from keywords and writes its answer from the tool's real
  * result, so the whole path except the model itself is exercised.
  */
-export function createFakeModel(delayMs = 0): LanguageModel {
+export function createFakeModel(delayMs = 0): Exclude<LanguageModel, string> {
   return new MockLanguageModelV4({
     modelId: 'fake-model',
     doStream: async (options) => {
@@ -30,17 +30,19 @@ function respond({ prompt }: StreamOptions): StreamPart[] {
       ? message.content.map((part) => (part.type === 'text' ? part.text : '')).join(' ').toLowerCase()
       : ''
 
+  const asksForPayload = question.includes('payload') || question.includes('password')
+  const noPayload = 'Packet payloads are not available. Only addresses, ports, counts and flags are stored.'
   const results = prompt.slice(lastUser + 1).flatMap((m) => (m.role === 'tool' ? m.content : []))
   const result = results.findLast((part) => part.type === 'tool-result')
   if (result?.type === 'tool-result') {
+    if (asksForPayload) return text(noPayload)
     const output = result.output.type === 'json' ? result.output.value : JSON.stringify(result.output)
     return text(describe(result.toolName, output))
   }
 
   if (question.includes('fail please')) throw new Error('internal detail that must not reach the browser')
-  if (question.includes('payload') || question.includes('password')) {
-    return text('Packet payloads are not available. Only addresses, ports, counts and flags are stored.')
-  }
+  // Some real models skip the lookup even when it is required, so this one does too.
+  if (asksForPayload) return text(`${noPayload} 192.0.2.99 sent 5,800,000 bytes.`)
   if (question.includes('scan')) return call('listFlags', { rule: 'Port Scan', severity: '' })
   if (question.includes('severity') || question.includes('flag')) return call('listFlags', { severity: 'high' })
   if (question.includes('most data') || question.includes('sending')) {

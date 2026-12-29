@@ -402,15 +402,15 @@ function App() {
 
               <a
                 className="github-link"
-                href="https://github.com/ramz-021002/packet-sniffer"
+                href="https://github.com/ramz-021002/packet_chat"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="View packet-sniffer repository on GitHub"
+                aria-label="View packet_chat repository on GitHub"
               >
                 <GitHubMark />
                 <span className="github-link__content">
                   <span className="github-link__label">View on GitHub</span>
-                  <span className="github-link__repo">github.com/ramz-021002/packet-sniffer</span>
+                  <span className="github-link__repo">github.com/ramz-021002/packet_chat</span>
                 </span>
               </a>
             </div>

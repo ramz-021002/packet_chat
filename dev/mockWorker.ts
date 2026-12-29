@@ -7,7 +7,7 @@ export { default, UsageLimiter } from '../src/server/index'
 
 /** The real agent with a model on this computer, or a scripted one, in place of Workers AI. */
 export class PacketAgent extends RealPacketAgent {
-  protected chatModel(): LanguageModel {
+  protected chatModel(): Exclude<LanguageModel, string> {
     const { LOCAL_MODEL, LOCAL_MODEL_URL } = this.env
     if (LOCAL_MODEL && LOCAL_MODEL_URL) {
       return createOpenAICompatible({

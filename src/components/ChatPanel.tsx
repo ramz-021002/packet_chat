@@ -6,7 +6,7 @@ import { MAX_MESSAGE_LENGTH } from '../shared/chat'
 import type { CaptureStatus, Digest } from '../shared/digest'
 import { formatBytes } from '../shared/format'
 import { hasSavedCapture, setHasSavedCapture } from '../lib/session'
-import { formatArguments } from '../lib/toolText'
+import { formatArguments, statesNumbers } from '../lib/toolText'
 import { Answer } from './Answer'
 import { ToolResult } from './ToolResult'
 
@@ -324,6 +324,9 @@ function Message({
   return (
     <div className="chat-reply">
       {text && <Answer text={text} knownIps={knownIps} onSelectIp={onSelectIp} />}
+      {tools.length === 0 && statesNumbers(text) && (
+        <p className="chat-unchecked">Nothing was looked up for this answer. Check its numbers before you rely on them.</p>
+      )}
       {tools.length > 0 && (
         <details className="chat-sources">
           <summary>

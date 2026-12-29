@@ -8,7 +8,7 @@ import {
   type WSMessage,
 } from 'agents'
 import { createAI } from 'agents/models/ai-sdk'
-import { convertToModelMessages, isStepCount, pruneMessages, streamText, type LanguageModel } from 'ai'
+import { convertToModelMessages, isStepCount, pruneMessages, streamText, wrapLanguageModel, type LanguageModel } from 'ai'
 import type { CaptureStatus } from '../shared/digest'
 import { CaptureStore, parseDigest } from './captureStore'
 import { checkFrame } from './chatGuard'
@@ -23,6 +23,7 @@ import {
   type LimitKind,
 } from './limits'
 import { systemPrompt } from './prompt'
+import { requireLookup } from './requireLookup'
 import { createCaptureTools } from './tools'
 import type { Ticket } from './usageLimiter'
 
@@ -75,7 +76,7 @@ export class PacketAgent extends AIChatAgent<Env> {
   }
 
   /** Overridden in tests and in the offline demo, so neither one calls Workers AI. */
-  protected chatModel(): LanguageModel {
+  protected chatModel(): Exclude<LanguageModel, string> {
     return createAI({ binding: this.env.AI })(MODEL_ID)
   }
 
@@ -129,7 +130,7 @@ export class PacketAgent extends AIChatAgent<Env> {
 
     const recent = this.messages.slice(-MESSAGES_FOR_MODEL)
     const result = streamText({
-      model: this.chatModel(),
+      model: wrapLanguageModel({ model: this.chatModel(), middleware: requireLookup('getCaptureSummary') }),
       system: systemPrompt(this.captures),
       messages: pruneMessages({
         messages: await convertToModelMessages(recent),
@@ -138,8 +139,12 @@ export class PacketAgent extends AIChatAgent<Env> {
       }),
       tools: createCaptureTools(this.captures),
       stopWhen: isStepCount(MAX_STEPS),
-      // On the last step the model has to answer with what it already has.
-      prepareStep: ({ stepNumber }) => (stepNumber === MAX_STEPS - 1 ? { toolChoice: 'none' } : undefined),
+      prepareStep: ({ stepNumber }) => {
+        // Asking for a lookup in the prompt is not enough. A model that skips it can invent numbers.
+        if (stepNumber === 0) return { toolChoice: 'required' }
+        // On the last step the model has to answer with what it already has.
+        return stepNumber === MAX_STEPS - 1 ? { toolChoice: 'none' } : undefined
+      },
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       maxRetries: 1,
       temperature: 0.1,

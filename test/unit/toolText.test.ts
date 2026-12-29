@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatArguments, formatLabel, formatValue } from '../../src/lib/toolText'
+import { formatArguments, formatLabel, formatValue, statesNumbers } from '../../src/lib/toolText'
 
 describe('tool result text', () => {
   it('writes labels in plain words', () => {
@@ -26,5 +26,13 @@ describe('tool result text', () => {
 
   it('describes tool arguments and skips unused ones', () => {
     expect(formatArguments({ sort: 'bytesOut', scope: null, limit: 3 })).toBe('sort bytes out, limit 3')
+  })
+})
+
+describe('statesNumbers', () => {
+  it('spots answers that give facts, and not ones that only name IPv4', () => {
+    expect(statesNumbers('10.0.0.66 contacted 40 ports')).toBe(true)
+    expect(statesNumbers('It sent 5 MB')).toBe(true)
+    expect(statesNumbers('Payloads are not available. Only IPv4 is parsed.')).toBe(false)
   })
 })

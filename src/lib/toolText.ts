@@ -29,6 +29,11 @@ export function formatArguments(input: unknown): string {
     .join(', ')
 }
 
+/** Whether an answer gives any number or address, which must then come from a lookup. */
+export function statesNumbers(text: string): boolean {
+  return /\b\d/.test(text)
+}
+
 function splitWords(name: string): string {
   return name.replace(/([A-Z])/g, (letter) => ` ${letter.toLowerCase()}`)
 }

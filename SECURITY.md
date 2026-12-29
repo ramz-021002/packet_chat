@@ -20,6 +20,7 @@ What is done:
 - The tools can only read, and only from the session's own database. A model that is fully taken over can still do nothing but write text. ([tools.ts](src/server/tools.ts))
 - The server keeps the chat history. It accepts only the newest question as plain text, so a client cannot insert fake assistant messages or tool results. ([chatGuard.ts](src/server/chatGuard.ts))
 - Answers are drawn as plain React elements. Links, images and HTML stay as text, so an answer cannot load a tracking image or run a script. ([answer.ts](src/lib/answer.ts))
+- Every answer starts from a lookup. If the model skips it, its text is dropped before the user sees it and a real lookup runs. This does not stop a model from misreading a result. ([requireLookup.ts](src/server/requireLookup.ts))
 - The page shows the tool results behind each answer and marks addresses that are not in the capture.
 
 What remains: users can talk the model out of its instructions in their own session, and the model can be wrong without any attack. Neither gives access to anyone else's data.

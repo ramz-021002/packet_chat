@@ -84,7 +84,7 @@ Browser                                   Cloudflare
 
 1. The browser parses the file and builds a [digest](src/shared/digest.ts): the busiest hosts, flows and ports, the flags, and a timeline.
 2. The digest goes to the session's Durable Object, which validates it and stores it in SQLite. A Durable Object is a small server with its own private database. Each session gets its own.
-3. For each question, the model gets a one-line overview of the capture and [seven read-only tools](src/server/tools.ts). It has to call a tool to learn an address or a number.
+3. For each question, the model gets a short overview of the capture, with one line of evidence per flag, and [seven read-only tools](src/server/tools.ts). Every answer starts with a lookup. If the model skips it, the app [throws that text away and runs one](src/server/requireLookup.ts).
 4. Under each answer, **Based on** opens the rows the tools returned. Addresses in an answer are links to the graph, and any address that is not in the capture is marked.
 
 The page does not contact the server until you open a capture.

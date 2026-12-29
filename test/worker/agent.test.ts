@@ -1,6 +1,9 @@
 import { env } from 'cloudflare:workers'
 import { runInDurableObject } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
+import { SAMPLE } from '../../scripts/sampleCapture'
+import { CaptureStore } from '../../src/server/captureStore'
+import { systemPrompt } from '../../src/server/prompt'
 import { MAX_DIGEST_BYTES } from '../../src/shared/digest'
 import { connect, newAgent, sampleDigest } from './helpers'
 
@@ -100,6 +103,27 @@ describe('PacketAgent rejections', () => {
       await expect(agent.loadCapture(bad())).rejects.toThrow(reason)
       expect(await agent.getStatus()).toEqual(before)
     })
+  })
+
+  it('runs a lookup and drops the text when the model skips it', async () => {
+    const { name, stub } = newAgent()
+    await stub.loadCapture(sampleDigest())
+    const { body } = await (await connect(name)).ask('What password is in the payload?')
+    expect(body).toContain('tool-output-available')
+    expect(body).toContain('payloads')
+    expect(body).not.toContain('192.0.2.99')
+    expect(body).not.toContain('5,800,000')
+  })
+
+  it('puts the evidence for every flag in the prompt', async () => {
+    const { stub } = newAgent()
+    await stub.loadCapture(sampleDigest())
+    const prompt = await runInDurableObject(stub, (agent) =>
+      systemPrompt(new CaptureStore((strings, ...values) => agent.sql(strings, ...values))),
+    )
+    expect(prompt).toContain(`Source ${SAMPLE.scanner} contacted ${SAMPLE.scanPorts.length} different ports`)
+    expect(prompt).toContain(SAMPLE.uploader)
+    expect(prompt).toContain(SAMPLE.uploadTarget)
   })
 
   it('does not call the model for a turn that was never charged', async () => {

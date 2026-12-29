@@ -1,5 +1,5 @@
 {
-  "name": "cf_ai_packet_chat",
+  "name": "packet_chat",
   "private": true,
   "version": "0.1.0",
   "type": "module",
