@@ -1,5 +1,103 @@
 # Packet Chat
 
-Ask questions about a packet capture in plain language. Work in progress.
+Open a packet capture in your browser and ask questions about it in plain language. The capture file never leaves your machine.
 
-Based on [packet-sniffer](https://github.com/ramz-021002/packet-sniffer).
+Live demo: not deployed yet.
+
+![The chat panel answering a question about a port scan, above the capture's totals](docs/screenshot.jpg)
+
+The screenshot shows the offline demo mode, which uses a scripted model in place of Llama.
+
+## Assignment requirements
+
+| Requirement | How it is met | Where |
+| --- | --- | --- |
+| LLM | Llama 3.3 70B (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) through a Workers AI binding | [src/server/agent.ts](src/server/agent.ts) |
+| Workflow or coordination | A Worker, one Durable Object agent per session, and one shared Durable Object for usage limits | [src/server/index.ts](src/server/index.ts), [src/server/agent.ts](src/server/agent.ts), [src/server/usageLimiter.ts](src/server/usageLimiter.ts) |
+| User input by chat | A chat panel in the React app | [src/components/ChatPanel.tsx](src/components/ChatPanel.tsx) |
+| Memory or state | The capture digest and the chat history, in the Durable Object's SQLite database | [src/server/captureStore.ts](src/server/captureStore.ts) |
+
+The threat model is in [SECURITY.md](SECURITY.md).
+
+## Run it locally
+
+You need Node 22.19 or newer.
+
+```bash
+npm ci
+npm run dev:mock
+```
+
+Open the address it prints and click **Try a sample**. This mode needs no Cloudflare account. Everything is real except the model, which is replaced by a small script that knows a few questions.
+
+To use Llama, log in to Cloudflare first. Workers AI has no local version, so these questions count against your account's allowance even in development.
+
+```bash
+npx wrangler login
+npm run dev
+```
+
+Checks:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+`npm run make-sample` rebuilds the sample capture. It is synthetic: normal web and DNS traffic, a port scan, and one large upload.
+
+## Deploy it
+
+```bash
+npx wrangler login
+npm run deploy
+```
+
+One deploy publishes the page, the Worker and both Durable Objects. No API keys or secrets are needed.
+
+## How it works
+
+```text
+Browser                                   Cloudflare
+-------                                   ----------
+.pcap file
+  -> parse, build graph, raise flags
+  -> buildDigest (no payloads)
+        |
+        |  loadCapture(digest)            Worker: checks origin and session name
+        +-------------------------------->  -> PacketAgent (Durable Object, one per session)
+        |                                        checks every message
+  Chat panel <--- streamed answer --------       SQLite: digest and chat history
+                                                 tools: read-only queries on the digest
+                                                 Workers AI: Llama 3.3 70B
+                                             -> UsageLimiter (Durable Object, one for the app)
+```
+
+1. The browser parses the file and builds a [digest](src/shared/digest.ts): the busiest hosts, flows and ports, the flags, and a timeline.
+2. The digest goes to the session's Durable Object, which validates it and stores it in SQLite. A Durable Object is a small server with its own private database. Each session gets its own.
+3. For each question, the model gets a one-line overview of the capture and [seven read-only tools](src/server/tools.ts). It has to call a tool to learn an address or a number.
+4. The page shows which tools ran and what they returned. Addresses in an answer are links to the graph, and any address that is not in the capture is marked.
+
+## Privacy
+
+**Stays in your browser:** the capture file, its name, and all packet contents.
+
+**Sent to the server:** IP addresses, ports, protocols, packet and byte counts, times, flags, and the questions you type. Questions and the matching digest rows go to Workers AI to produce an answer.
+
+**Kept:** the digest and chat stay in your session until you click **Delete my data**, or for 30 days after you last used it.
+
+**Other services:** clicking a host in the graph or the host list sends a public IP address to a lookup service (ipapi.co, ipwho.is or ipinfo.io). Clicking an address in a chat answer does not. Fonts load from Google Fonts.
+
+## Limits
+
+- Classic `.pcap` files with Ethernet and IPv4 only. No pcapng and no IPv6.
+- Large captures are summarized: the top 100 hosts, 200 flows and 50 ports, plus every flagged host up to a cap. The agent can say what was left out.
+- Flags are simple rules. They point to things worth checking and are not proof of an attack.
+- The model can still be wrong, so check important answers against the tool results shown with them.
+- The app stops itself at 9,000 Neurons a day, inside the free allowance of 10,000. That is somewhere around 40 questions a day across all visitors, with a smaller limit for each one.
+
+## Credit
+
+The parser, graph and flag rules come from my earlier project, [packet-sniffer](https://github.com/ramz-021002/packet-sniffer).
