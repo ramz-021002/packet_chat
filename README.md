@@ -1,5 +1,7 @@
 # Packet Chat
 
+[![CI](https://github.com/ramz-021002/packet_chat/actions/workflows/ci.yml/badge.svg)](https://github.com/ramz-021002/packet_chat/actions/workflows/ci.yml)
+
 Open a packet capture in your browser and ask questions about it in plain language. The capture file never leaves your machine.
 
 Live demo: **[packet-chat.7wwbf8m9w9.workers.dev](https://packet-chat.7wwbf8m9w9.workers.dev)**. Choose **Try a sample**, then ask a question.
@@ -63,6 +65,14 @@ npm run deploy
 ```
 
 One deploy publishes the page, the Worker and both Durable Objects. No API keys or secrets are needed.
+
+### From GitHub
+
+[GitHub Actions](.github/workflows/ci.yml) runs lint, type check, tests and build on every push and pull request. When `main` passes, it can also deploy and check the live site. To turn that on in your own copy:
+
+1. Create an environment named `production` that only `main` can use.
+2. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to it as secrets. The "Edit Cloudflare Workers" token template has the permissions it needs.
+3. Set the repository variable `DEPLOY_ENABLED` to `true`, and change the site address in the workflow to yours.
 
 ## How it works
 
