@@ -11,9 +11,21 @@
   },
   // Workers AI. The binding needs no API key.
   "ai": { "binding": "AI" },
+  // Daily AI budget in Neurons. The Workers free plan includes 10,000 a day.
+  "vars": { "DAILY_NEURONS": 9000, "VISITOR_DAILY_NEURONS": 3000 },
+  // Connections per minute from one visitor. Counted per Cloudflare location.
+  "ratelimits": [
+    { "name": "CONNECT_LIMITER", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Request logs would record session names, which work as access keys, so they stay off.
+  "observability": { "enabled": false },
   // One PacketAgent per browser session, each with its own SQLite database.
+  // One UsageLimiter for the whole app.
   "durable_objects": {
-    "bindings": [{ "name": "PacketAgent", "class_name": "PacketAgent" }]
+    "bindings": [
+      { "name": "PacketAgent", "class_name": "PacketAgent" },
+      { "name": "UsageLimiter", "class_name": "UsageLimiter" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PacketAgent"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PacketAgent", "UsageLimiter"] }]
 }

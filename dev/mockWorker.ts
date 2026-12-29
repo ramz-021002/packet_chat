@@ -2,7 +2,7 @@ import type { LanguageModel } from 'ai'
 import { PacketAgent as RealPacketAgent } from '../src/server/agent'
 import { createFakeModel } from './fakeModel'
 
-export { default } from '../src/server/index'
+export { default, UsageLimiter } from '../src/server/index'
 
 /** The real agent with a scripted model in place of Workers AI. */
 export class PacketAgent extends RealPacketAgent {
