@@ -1,5 +1,5 @@
 # The style hash is for the one rule Cytoscape adds to the page. The three connect-src
-# hosts are the IP lookup services in src/lib/geo.ts.
+# hosts are the IP lookup services in src/client/capture/geo.ts.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'sha256-pgvDUBa4IjFA2yuSJ2cqcyxmNYJMborsd0ORcRv9vw8='; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://ipapi.co https://ipwho.is https://ipinfo.io; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff

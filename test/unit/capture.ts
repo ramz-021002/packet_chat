@@ -1,7 +1,7 @@
-import { computeFlags } from '../../src/lib/flags'
-import type { L4Protocol, PacketRecord } from '../../src/lib/pcap'
-import { parsePcapFileToGraph, type CommunicationGraph } from '../../src/lib/pcapGraph'
-import { buildDigest } from '../../src/lib/buildDigest'
+import { computeFlags } from '../../src/client/capture/flags'
+import type { L4Protocol, PacketRecord } from '../../src/client/capture/pcap'
+import { parsePcapFileToGraph, type CommunicationGraph } from '../../src/client/capture/pcapGraph'
+import { buildDigest } from '../../src/client/capture/buildDigest'
 import { buildSampleCapture } from '../../scripts/sampleCapture'
 
 export function digestSample() {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatArguments, formatLabel, formatValue, statesNumbers } from '../../src/lib/toolText'
+import { formatArguments, formatLabel, formatValue, statesNumbers } from '../../src/client/chat/toolText'
 
 describe('tool result text', () => {
   it('writes labels in plain words', () => {

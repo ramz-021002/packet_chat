@@ -14,7 +14,7 @@ export default defineConfig({
         plugins: [
           agents(),
           cloudflareTest({
-            wrangler: { configPath: './wrangler.mock.jsonc' },
+            wrangler: { configPath: './dev/wrangler.mock.jsonc' },
             miniflare: { bindings: { FAKE_MODEL_DELAY_MS: 0 } },
             remoteBindings: false,
           }),

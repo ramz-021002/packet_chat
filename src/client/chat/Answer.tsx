@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { parseAnswer, type Inline } from '../lib/answer'
+import { parseAnswer, type Inline } from './parseAnswer'
 
 interface Props {
   text: string

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { PacketRecord } from '../lib/pcap'
-import type { Flag } from '../lib/flags'
-import { getPacketInfo } from '../lib/protocolInfo'
+import type { PacketRecord } from './pcap'
+import type { Flag } from './flags'
+import { getPacketInfo } from './protocolInfo'
 
 const ROW_HEIGHT = 28
 const OVERSCAN = 10

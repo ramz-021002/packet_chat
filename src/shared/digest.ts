@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { RULE_DESCRIPTIONS } from '../lib/flags'
+import { RULE_DESCRIPTIONS } from './flagRules'
 
 /**
  * The digest is the only thing about a capture that leaves the browser.

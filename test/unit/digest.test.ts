@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE } from '../../scripts/sampleCapture'
-import { buildDigest } from '../../src/lib/buildDigest'
-import { computeFlags } from '../../src/lib/flags'
+import { buildDigest } from '../../src/client/capture/buildDigest'
+import { computeFlags } from '../../src/client/capture/flags'
 import { LIMITS, MAX_DIGEST_BYTES, digestSchema, digestSize } from '../../src/shared/digest'
 import { digestSample, graphFrom } from './capture'
 

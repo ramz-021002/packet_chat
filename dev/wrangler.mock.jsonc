@@ -1,9 +1,9 @@
 {
   // Used by the tests and `npm run dev:mock`. Same as wrangler.jsonc, but with a scripted
   // model and no AI binding, so it needs no Cloudflare account and costs nothing.
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cf-ai-packet-chat-mock",
-  "main": "dev/mockWorker.ts",
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "packet-chat-mock",
+  "main": "mockWorker.ts",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {

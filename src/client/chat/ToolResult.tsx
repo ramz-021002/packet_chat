@@ -1,4 +1,4 @@
-import { formatLabel, formatValue } from '../lib/toolText'
+import { formatLabel, formatValue } from './toolText'
 
 interface Props {
   value: unknown

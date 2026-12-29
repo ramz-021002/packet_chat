@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import cytoscape, { type Core, type ElementDefinition, type LayoutOptions, type NodeSingular } from 'cytoscape'
-import type { CommunicationGraph } from './lib/pcapGraph'
-import { parsePcapFileToGraph } from './lib/pcapGraph'
-import type { PacketRecord } from './lib/pcap'
-import { buildCytoscapeStyles } from './lib/cyTheme'
-import { fetchGeoDetails, formatGeoDetails, isPrivateOrReservedIp, type GeoDetails } from './lib/geo'
+import type { CommunicationGraph } from './capture/pcapGraph'
+import { parsePcapFileToGraph } from './capture/pcapGraph'
+import type { PacketRecord } from './capture/pcap'
+import { buildCytoscapeStyles } from './capture/cyTheme'
+import { fetchGeoDetails, formatGeoDetails, isPrivateOrReservedIp, type GeoDetails } from './capture/geo'
 import { applyThemeToDocument, getInitialTheme, type UiTheme } from './theme'
 import {
   buildFlowsCsv,
@@ -13,15 +13,15 @@ import {
   downloadDataUrl,
   downloadTextFile,
   getPublicGraphNodes,
-} from './lib/exportCapture'
-import { computeFlags, type FlagResult } from './lib/flags'
-import { buildDigest } from './lib/buildDigest'
-import { getSessionId, startNewSession } from './lib/session'
-import type { Digest } from './shared/digest'
-import { PacketTable } from './components/PacketTable'
-import { HexDump } from './components/HexDump'
-import { FlagsSummary } from './components/FlagsSummary'
-import { ChatPanel } from './components/ChatPanel'
+} from './capture/exportCapture'
+import { computeFlags, type FlagResult } from './capture/flags'
+import { buildDigest } from './capture/buildDigest'
+import { getSessionId, startNewSession } from './chat/session'
+import type { Digest } from '../shared/digest'
+import { PacketTable } from './capture/PacketTable'
+import { HexDump } from './capture/HexDump'
+import { FlagsSummary } from './capture/FlagsSummary'
+import { ChatPanel } from './chat/ChatPanel'
 import './App.css'
 
 function GitHubMark() {

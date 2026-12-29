@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseAnswer, parseInline, type Inline } from '../../src/lib/answer'
+import { parseAnswer, parseInline, type Inline } from '../../src/client/chat/parseAnswer'
 
 const ips = (nodes: Inline[]): string[] =>
   nodes.flatMap((n) => (n.type === 'ip' ? [n.value] : 'children' in n ? ips(n.children) : []))

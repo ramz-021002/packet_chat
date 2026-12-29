@@ -1,8 +1,8 @@
 import { env, exports } from 'cloudflare:workers'
 import { buildSampleCapture } from '../../scripts/sampleCapture'
-import { buildDigest } from '../../src/lib/buildDigest'
-import { computeFlags } from '../../src/lib/flags'
-import { parsePcapFileToGraph } from '../../src/lib/pcapGraph'
+import { buildDigest } from '../../src/client/capture/buildDigest'
+import { computeFlags } from '../../src/client/capture/flags'
+import { parsePcapFileToGraph } from '../../src/client/capture/pcapGraph'
 
 const graph = parsePcapFileToGraph(buildSampleCapture())
 const digest = buildDigest(graph, computeFlags(graph), new Date('2026-01-15T12:00:00Z'))

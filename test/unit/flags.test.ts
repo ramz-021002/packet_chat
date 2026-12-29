@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE } from '../../scripts/sampleCapture'
-import { computeFlags } from '../../src/lib/flags'
+import { computeFlags } from '../../src/client/capture/flags'
 import { digestSample, graphFrom } from './capture'
 
 const hostsWith = (rule: string, flags: ReturnType<typeof computeFlags>) =>

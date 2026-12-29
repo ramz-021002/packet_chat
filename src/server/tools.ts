@@ -1,6 +1,6 @@
 import { jsonSchema, tool, type JSONSchema7, type ToolSet } from 'ai'
 import { z } from 'zod'
-import { RISKY_PORTS, RULE_DESCRIPTIONS } from '../lib/flags'
+import { RISKY_PORTS, RULE_DESCRIPTIONS } from '../shared/flagRules'
 import { ipSchema, portSchema, protocolSchema, ruleSchema, severitySchema } from '../shared/digest'
 import { formatBytes } from '../shared/format'
 import type { CaptureStore, FlagGroup, FlowRow, HostRow, PortTotals } from './captureStore'

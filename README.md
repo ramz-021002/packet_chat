@@ -14,7 +14,7 @@ The answer in the screenshot was written by Gemma 4 12B running locally (`npm ru
 | --- | --- | --- |
 | LLM | Llama 3.3 70B (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) through a Workers AI binding | [src/server/agent.ts](src/server/agent.ts) |
 | Workflow or coordination | A Worker, one Durable Object agent per session, and one shared Durable Object for usage limits | [src/server/index.ts](src/server/index.ts), [src/server/agent.ts](src/server/agent.ts), [src/server/usageLimiter.ts](src/server/usageLimiter.ts) |
-| User input by chat | A chat panel in the React app | [src/components/ChatPanel.tsx](src/components/ChatPanel.tsx) |
+| User input by chat | A chat panel in the React app | [src/client/chat/ChatPanel.tsx](src/client/chat/ChatPanel.tsx) |
 | Memory or state | The capture digest and the chat history, in the Durable Object's SQLite database | [src/server/captureStore.ts](src/server/captureStore.ts) |
 
 The threat model is in [SECURITY.md](SECURITY.md).
@@ -114,6 +114,17 @@ The page does not contact the server until you open a capture.
 | Connections | 4,000 | 300 | 100,000 requests |
 
 The Neuron limits are in [wrangler.jsonc](wrangler.jsonc) and the others are in [src/server/limits.ts](src/server/limits.ts). The question counts are estimates.
+
+## Project layout
+
+| Folder | What it holds |
+| --- | --- |
+| [src/client](src/client) | The React page: `capture` parses and draws the file, `chat` is the chat panel |
+| [src/server](src/server) | The Worker, the session agent, its tools and the usage limits |
+| [src/shared](src/shared) | The digest schema, flag rules and formats that both sides use |
+| [dev](dev) | The offline Worker with a scripted or local model |
+| [scripts](scripts) | The generator for the sample capture |
+| [test](test) | `unit` runs in Node, `worker` runs in the Workers runtime |
 
 ## Credit
 

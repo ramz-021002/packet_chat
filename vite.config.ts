@@ -28,7 +28,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       agents(),
       react(),
       cloudflare({
-        configPath: offline ? './wrangler.mock.jsonc' : './wrangler.jsonc',
+        configPath: offline ? './dev/wrangler.mock.jsonc' : './wrangler.jsonc',
         config: workersAiDev ? { vars: DEV_LIMITS } : mode === 'local-model' ? { vars: LOCAL_MODEL } : {},
       }),
     ],

@@ -4,11 +4,11 @@ import {
   MAX_DIGEST_BYTES,
   digestSize,
   type Digest,
-} from '../shared/digest'
+} from '../../shared/digest'
+import { RISKY_PORTS } from '../../shared/flagRules'
 import {
   HOST_SWEEP_THRESHOLD,
   PORT_SCAN_THRESHOLD,
-  RISKY_PORTS,
   createReplyDetector,
   type FlagResult,
 } from './flags'

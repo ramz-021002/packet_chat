@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import type { PacketRecord } from '../lib/pcap'
-import { RULE_DESCRIPTIONS, type Flag, type FlagResult } from '../lib/flags'
+import type { PacketRecord } from './pcap'
+import { RULE_DESCRIPTIONS } from '../../shared/flagRules'
+import type { Flag, FlagResult } from './flags'
 
 const SEV_LABEL: Record<string, string> = { high: 'High', medium: 'Medium', low: 'Low' }
 const MAX_PACKET_ENTRIES = 60
