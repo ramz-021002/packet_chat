@@ -15,6 +15,9 @@ const DEV_LIMITS = { DAILY_NEURONS: 2000, VISITOR_DAILY_NEURONS: 2000 }
 const LOCAL_MODEL = {
   LOCAL_MODEL: process.env.LOCAL_MODEL ?? 'gemma4:12b',
   LOCAL_MODEL_URL: process.env.LOCAL_MODEL_URL ?? 'http://localhost:11434/v1',
+  // Nothing here uses the Cloudflare allowance.
+  DAILY_NEURONS: 100_000,
+  VISITOR_DAILY_NEURONS: 100_000,
 }
 
 export default defineConfig(({ mode, command, isPreview }) => {

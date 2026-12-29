@@ -235,6 +235,7 @@ function describeHost(host: HostRow) {
 }
 
 function describeFlow(flow: FlowRow) {
+  const ports = parsePorts(flow).map((entry) => entry.port)
   return {
     source: flow.source,
     target: flow.target,
@@ -243,9 +244,9 @@ function describeFlow(flow: FlowRow) {
     size: formatBytes(flow.bytes),
     protocols: JSON.parse(flow.protocols) as string[],
     differentPortsContacted: flow.portsContacted,
-    topPorts: parsePorts(flow)
-      .slice(0, 3)
-      .map((entry) => entry.port),
+    busiestPorts: ports,
+    // Said outright, so an answer does not present a partial list as the whole one.
+    portsNotListed: Math.max(0, flow.portsContacted - ports.length),
   }
 }
 

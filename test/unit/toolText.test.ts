@@ -9,6 +9,7 @@ describe('tool result text', () => {
 
   it('keeps ports exact and groups amounts', () => {
     expect(formatValue(8443, 'port')).toBe('8443')
+    expect(formatValue([8443, 80], 'busiestPorts')).toBe('8443, 80')
     expect(formatValue(6000000, 'bytes')).toBe('6,000,000')
   })
 

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { SAMPLE } from '../../scripts/sampleCapture'
 import { CaptureStore, type SqlTag } from '../../src/server/captureStore'
 import { createCaptureTools } from '../../src/server/tools'
+import { LIMITS } from '../../src/shared/digest'
 import { newAgent, sampleDigest } from './helpers'
 
 type Tools = ReturnType<typeof createCaptureTools>
@@ -71,6 +72,10 @@ describe('capture tools', () => {
       target: SAMPLE.scanTarget,
       differentPortsContacted: SAMPLE.scanPorts.length,
     })
+    // Only some ports are stored, and the result has to say how many are missing.
+    const { busiestPorts, portsNotListed } = scanner.sendsTo[0]
+    expect(busiestPorts).toHaveLength(LIMITS.portsPerFlow)
+    expect(portsNotListed).toBe(SAMPLE.scanPorts.length - LIMITS.portsPerFlow)
     const target = await run('getHost', { ip: SAMPLE.scanTarget })
     expect(target.flagEvidence.join()).toContain(`Source ${SAMPLE.scanner}`)
     expect(await run('getHost', { ip: '8.8.8.8' })).toMatchObject({ found: false })

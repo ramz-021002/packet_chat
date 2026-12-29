@@ -4,9 +4,9 @@ Open a packet capture in your browser and ask questions about it in plain langua
 
 Live demo: not deployed yet.
 
-![The chat panel beside the traffic graph, with an answer about the biggest sender and the rows it came from](docs/screenshot.jpg)
+![The chat panel beside the traffic graph, with an answer about a port scan and the rows it came from](docs/screenshot.jpg)
 
-The screenshot shows the offline demo mode, which uses a scripted model in place of Llama.
+The answer in the screenshot was written by Gemma 4 12B running locally (`npm run dev:local`). The deployed app uses Llama 3.3 70B.
 
 ## Assignment requirements
 

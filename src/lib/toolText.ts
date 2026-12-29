@@ -9,7 +9,7 @@ export function formatLabel(key: string): string {
 export function formatValue(value: unknown, key = ''): string {
   if (value === null || value === undefined) return 'none'
   if (typeof value === 'boolean') return value ? 'yes' : 'no'
-  if (typeof value === 'number') return key === 'port' ? String(value) : value.toLocaleString('en-US')
+  if (typeof value === 'number') return /^port$|Ports$/.test(key) ? String(value) : value.toLocaleString('en-US')
   if (Array.isArray(value)) return value.length > 0 ? value.map((item) => formatValue(item, key)).join(', ') : 'none'
   if (typeof value === 'object') {
     return Object.entries(value)
