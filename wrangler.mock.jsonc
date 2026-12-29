@@ -1,0 +1,18 @@
+{
+  // Used by the tests and `npm run dev:mock`. Same as wrangler.jsonc, but with a scripted
+  // model and no AI binding, so it needs no Cloudflare account and costs nothing.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cf-ai-packet-chat-mock",
+  "main": "dev/mockWorker.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/agents/*"]
+  },
+  "vars": { "FAKE_MODEL_DELAY_MS": 25 },
+  "durable_objects": {
+    "bindings": [{ "name": "PacketAgent", "class_name": "PacketAgent" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PacketAgent"] }]
+}

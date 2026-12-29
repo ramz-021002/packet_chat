@@ -8,5 +8,12 @@
     // Built React app. Only /agents/* runs the Worker, everything else is a static file.
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/agents/*"]
-  }
+  },
+  // Workers AI. The binding needs no API key.
+  "ai": { "binding": "AI" },
+  // One PacketAgent per browser session, each with its own SQLite database.
+  "durable_objects": {
+    "bindings": [{ "name": "PacketAgent", "class_name": "PacketAgent" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PacketAgent"] }]
 }
