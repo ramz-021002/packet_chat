@@ -4,7 +4,7 @@ Open a packet capture in your browser and ask questions about it in plain langua
 
 Live demo: not deployed yet.
 
-![The chat panel answering a question about a port scan, above the capture's totals](docs/screenshot.jpg)
+![The chat panel beside the traffic graph, with an answer about the biggest sender and the rows it came from](docs/screenshot.jpg)
 
 The screenshot shows the offline demo mode, which uses a scripted model in place of Llama.
 
@@ -30,7 +30,14 @@ npm run dev:mock
 
 Open the address it prints and click **Try a sample**. This mode needs no Cloudflare account. Everything is real except the model, which is replaced by a small script that knows a few questions.
 
-To use Llama, log in to Cloudflare first. Workers AI has no local version, so these questions count against your account's allowance even in development.
+To get generated answers without Cloudflare, use a model on your own computer. This needs [Ollama](https://ollama.com) and a model that supports tools. Set `LOCAL_MODEL` to use another model, or `LOCAL_MODEL_URL` for another server with an OpenAI-style API.
+
+```bash
+ollama pull gemma4:12b
+npm run dev:local
+```
+
+To use Llama, log in to Cloudflare first. Workers AI has no local version, so these questions count against your account's allowance even in development. The dev server stops at 2,000 Neurons a day.
 
 ```bash
 npx wrangler login
@@ -78,7 +85,9 @@ Browser                                   Cloudflare
 1. The browser parses the file and builds a [digest](src/shared/digest.ts): the busiest hosts, flows and ports, the flags, and a timeline.
 2. The digest goes to the session's Durable Object, which validates it and stores it in SQLite. A Durable Object is a small server with its own private database. Each session gets its own.
 3. For each question, the model gets a one-line overview of the capture and [seven read-only tools](src/server/tools.ts). It has to call a tool to learn an address or a number.
-4. The page shows which tools ran and what they returned. Addresses in an answer are links to the graph, and any address that is not in the capture is marked.
+4. Under each answer, **Based on** opens the rows the tools returned. Addresses in an answer are links to the graph, and any address that is not in the capture is marked.
+
+The page does not contact the server until you open a capture.
 
 ## Privacy
 
@@ -96,7 +105,15 @@ Browser                                   Cloudflare
 - Large captures are summarized: the top 100 hosts, 200 flows and 50 ports, plus every flagged host up to a cap. The agent can say what was left out.
 - Flags are simple rules. They point to things worth checking and are not proof of an attack.
 - The model can still be wrong, so check important answers against the tool results shown with them.
-- The app stops itself at 9,000 Neurons a day, inside the free allowance of 10,000. That is somewhere around 40 questions a day across all visitors, with a smaller limit for each one.
+- The app is sized for the Workers free plan and stops itself before the plan does. When a limit is reached, chat pauses until midnight UTC and the rest of the page keeps working.
+
+| Daily limit | Everyone | One visitor | Free plan |
+| --- | --- | --- | --- |
+| Neurons | 7,000, roughly 35 questions | 2,000, roughly 10 questions | 10,000 |
+| Database rows written | 70,000 | 15,000 | 100,000 |
+| Connections | 4,000 | 300 | 100,000 requests |
+
+The Neuron limits are in [wrangler.jsonc](wrangler.jsonc) and the others are in [src/server/limits.ts](src/server/limits.ts). The question counts are estimates.
 
 ## Credit
 

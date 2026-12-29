@@ -36,7 +36,7 @@ What is done:
 - Clients can call three methods: load, status and clear. Everything else is refused.
 - Request logging is off, because the session name is part of the address.
 
-What remains: anyone who gets the UUID, for example from a shared computer, can read that session. "Delete my data" and the 30-day expiry limit how long that matters. An `Origin` check stops other websites, not scripts run outside a browser, which can set any header. Those still need the UUID.
+What remains: anyone who gets the UUID, for example from a shared computer, can read that session. "Delete my data" and the 30-day expiry, which erases the whole database, limit how long that matters. An `Origin` check stops other websites, not scripts run outside a browser, which can set any header. Those still need the UUID.
 
 ### 3. Resource abuse
 
@@ -45,15 +45,17 @@ What remains: anyone who gets the UUID, for example from a shared computer, can 
 What is done:
 
 - Questions are limited to 2,000 characters, answers to 500 tokens per step and 5 steps. Digests are limited to 256 KB, and history to 100 messages.
-- Each session can ask 6 questions and load 10 captures a minute.
+- Each session can ask 6 questions, load 10 captures and send 40 messages of any kind a minute. A connection that sends more is closed.
 - One shared Durable Object holds the daily limits for each visitor and for everyone. It charges an estimate before the model runs and corrects it afterwards, so questions sent at the same moment cannot slip past. A model call that was not charged first does not run. ([usageLimiter.ts](src/server/usageLimiter.ts))
-- New connections are limited for each visitor.
+- The same object limits database writes and connections. On the free plan, too many writes would stop every Durable Object on the account, so each action is charged for the rows it writes, and a test compares the charge with the real count.
+- New connections are limited to 20 a minute for each visitor. The page itself does not connect until a capture is opened.
 
 What remains:
 
 - Someone with many addresses can use up the shared daily limit. Chat then stops for everyone until midnight UTC. The cost is capped, but the availability is not protected. Turnstile or accounts would be the next step.
 - People behind one address share a visitor limit.
-- Questions already running when the limit is reached can go slightly over it. The limit sits 10% below the free allowance to leave room.
+- Questions already running when the limit is reached can go slightly over it. The limit sits well below the free allowance to leave room.
+- Refused requests still count towards the account's 100,000 Worker requests a day, and connections kept open by constant traffic use its Durable Object time. A determined attacker could use those up. On the free plan that means downtime until midnight UTC, not a bill.
 
 ### 4. Data exposure
 
@@ -63,7 +65,7 @@ What is done:
 
 - The digest is built from a fixed list of fields, and a test checks that packet contents never appear in it.
 - Digests, questions and answers are not logged. Model errors are logged by type only, and visitors see a general message.
-- Visitor addresses are stored only as a hash with a random salt. The salt and the counts are deleted when the next day's first request arrives.
+- Visitor addresses and session names are stored for the limits only as a hash with a random salt. The salt and the counts are deleted when the next day's first request arrives.
 - A Content Security Policy allows only this site's scripts, and connections only to this site and the three IP lookup services. ([public/_headers](public/_headers))
 - There are no secrets. Workers AI is reached through a binding, not a key.
 

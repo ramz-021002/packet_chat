@@ -375,266 +375,268 @@ function App() {
   }
 
   return (
-    <main className="page-shell">
-      <header className="hero-banner">
-        <div className="hero-top">
-          <p className="eyebrow">Analyze Network Traffic</p>
-          <div className="hero-actions">
-            <div className="theme-switch" role="group" aria-label="Color theme">
-              <button
-                type="button"
-                className={theme === 'light' ? 'is-active' : ''}
-                aria-pressed={theme === 'light'}
-                onClick={() => setUiTheme('light')}
+    <div className="app-layout">
+      <main className="page-shell">
+        <header className="hero-banner">
+          <div className="hero-top">
+            <p className="eyebrow">Analyze Network Traffic</p>
+            <div className="hero-actions">
+              <div className="theme-switch" role="group" aria-label="Color theme">
+                <button
+                  type="button"
+                  className={theme === 'light' ? 'is-active' : ''}
+                  aria-pressed={theme === 'light'}
+                  onClick={() => setUiTheme('light')}
+                >
+                  Light
+                </button>
+                <button
+                  type="button"
+                  className={theme === 'dark' ? 'is-active' : ''}
+                  aria-pressed={theme === 'dark'}
+                  onClick={() => setUiTheme('dark')}
+                >
+                  Dark
+                </button>
+              </div>
+
+              <a
+                className="github-link"
+                href="https://github.com/ramz-021002/packet-sniffer"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="View packet-sniffer repository on GitHub"
               >
-                Light
-              </button>
-              <button
-                type="button"
-                className={theme === 'dark' ? 'is-active' : ''}
-                aria-pressed={theme === 'dark'}
-                onClick={() => setUiTheme('dark')}
-              >
-                Dark
-              </button>
+                <GitHubMark />
+                <span className="github-link__content">
+                  <span className="github-link__label">View on GitHub</span>
+                  <span className="github-link__repo">github.com/ramz-021002/packet-sniffer</span>
+                </span>
+              </a>
             </div>
-
-            <a
-              className="github-link"
-              href="https://github.com/ramz-021002/packet-sniffer"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="View packet-sniffer repository on GitHub"
-            >
-              <GitHubMark />
-              <span className="github-link__content">
-                <span className="github-link__label">View on GitHub</span>
-                <span className="github-link__repo">github.com/ramz-021002/packet-sniffer</span>
-              </span>
-            </a>
           </div>
-        </div>
-        <h1>Network Packet Analyzer</h1>
-        <p className="intro">
-          Upload a classic <strong>.pcap</strong> file, decode Ethernet + IPv4 traffic directly in
-          your browser, inspect how hosts communicate, and ask questions about it in plain language.
-        </p>
-      </header>
+          <h1>Network Packet Analyzer</h1>
+          <p className="intro">
+            Upload a classic <strong>.pcap</strong> file, decode Ethernet + IPv4 traffic directly in
+            your browser, inspect how hosts communicate, and ask questions about it in plain language.
+          </p>
+        </header>
 
-      <section className="control-panel" aria-label="Upload controls">
-        <label className="upload-button" htmlFor="pcap-input">
-          Select PCAP File
-        </label>
-        <input
-          id="pcap-input"
-          className="file-input"
-          type="file"
-          accept=".pcap,application/vnd.tcpdump.pcap"
-          onChange={(event) => {
-            const file = event.target.files?.[0] ?? null
-            event.target.value = '' // lets the same file be opened again
-            void handleFileChange(file)
-          }}
-        />
-        <p className="file-caption">{selectedFileName || 'No file selected yet.'}</p>
-        <button type="button" className="export-btn sample-button" onClick={() => void handleTrySample()}>
-          Try a sample
-        </button>
-        <p className="hint">Current parser supports classic PCAP with Ethernet link type.</p>
-      </section>
+        <section className="control-panel" aria-label="Upload controls">
+          <label className="upload-button" htmlFor="pcap-input">
+            Select PCAP File
+          </label>
+          <input
+            id="pcap-input"
+            className="file-input"
+            type="file"
+            accept=".pcap,application/vnd.tcpdump.pcap"
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null
+              event.target.value = '' // lets the same file be opened again
+              void handleFileChange(file)
+            }}
+          />
+          <p className="file-caption">{selectedFileName || 'No file selected yet.'}</p>
+          <button type="button" className="export-btn sample-button" onClick={() => void handleTrySample()}>
+            Try a sample
+          </button>
+          <p className="hint">Current parser supports classic PCAP with Ethernet link type.</p>
+        </section>
 
-      {isParsing && <p className="status">Parsing capture...</p>}
-      {error && <p className="status error">{error}</p>}
+        {isParsing && <p className="status">Parsing capture...</p>}
+        {error && <p className="status error">{error}</p>}
 
+        {graph && (
+          <>
+            <section className="metrics" aria-label="Capture metrics">
+              <article>
+                <h2>Packets In File</h2>
+                <p>{graph.summary.totalPackets}</p>
+              </article>
+              <article>
+                <h2>IPv4 Packets Seen</h2>
+                <p>{graph.summary.ipv4Packets}</p>
+              </article>
+              <article>
+                <h2>Graphable Packets</h2>
+                <p>{graph.summary.processedPackets}</p>
+              </article>
+              <article>
+                <h2>Conversations</h2>
+                <p>{graph.summary.edgeCount}</p>
+              </article>
+              <article>
+                <h2>Unique Hosts</h2>
+                <p>{graph.summary.nodeCount}</p>
+              </article>
+              <article>
+                <h2>Traffic Volume</h2>
+                <p>{formatBytes(graph.summary.bytes)}</p>
+              </article>
+            </section>
+
+            <section className="card export-card" aria-label="Export downloads">
+              <h2>Exports</h2>
+              <p className="export-lead">
+                CSV and JSON use UTF-8. Public IPs exclude private, loopback, link-local, and multicast
+                ranges ({publicIpCount} in this capture).
+              </p>
+              <div className="export-actions">
+                <button type="button" className="export-btn" onClick={downloadPublicIpsCsv}>
+                  Public IPs (CSV)
+                </button>
+                <button type="button" className="export-btn" onClick={downloadFlowsCsv}>
+                  All flows (CSV)
+                </button>
+                <button type="button" className="export-btn" onClick={downloadGraphJson}>
+                  Graph (JSON)
+                </button>
+                <button type="button" className="export-btn" onClick={downloadGraphPng}>
+                  Graph image (PNG)
+                </button>
+              </div>
+            </section>
+
+            {flags && (
+              <FlagsSummary
+                flags={flags}
+                packets={graph.packets}
+                selectedPacketIndex={selectedPacket?.index ?? null}
+                onSelectPacket={setSelectedPacket}
+                onSelectNode={handleTalkerActivate}
+              />
+            )}
+
+            <section className="card packets-card" aria-label="Packet list">
+              <h2>Packets</h2>
+              <p className="packets-lead">
+                All {graph.packets.length.toLocaleString()} IPv4 packets. Filter by protocol, address, or port; click a row to inspect raw bytes.
+              </p>
+              <PacketTable
+                packets={graph.packets}
+                selectedIndex={selectedPacket?.index ?? null}
+                packetFlags={flags?.packetFlags ?? new Map()}
+                onSelect={setSelectedPacket}
+              />
+              {selectedPacket && (
+                <HexDump
+                  record={selectedPacket}
+                  baseSec={graph.packets[0]?.timestampSec ?? 0}
+                  baseUsec={graph.packets[0]?.timestampUsec ?? 0}
+                  flags={flags?.packetFlags.get(selectedPacket.index)}
+                />
+              )}
+            </section>
+
+            <section className="grid-layout">
+              <article className="card graph-card">
+                <div className="graph-card-header">
+                  <div>
+                    <h2>Communication Graph</h2>
+                    <p className="graph-card-lead">
+                      Internal hosts form the core, external hosts the outer ring. Arrows follow packet
+                      direction. Scroll to zoom, drag the background to pan.
+                    </p>
+                  </div>
+                  <ul className="graph-legend" aria-label="Graph legend">
+                    <li><span className="legend-glyph legend-glyph--internal" aria-hidden="true" />Internal</li>
+                    <li><span className="legend-glyph legend-glyph--external" aria-hidden="true" />External</li>
+                    <li><span className="legend-glyph legend-glyph--flagged" aria-hidden="true" />Flagged</li>
+                  </ul>
+                </div>
+                <p className="dense-tip">
+                  {denseGraphMode
+                    ? 'Dense capture: edges are faded until you select one. Pick a host in the inspector or Top Talkers to zoom in.'
+                    : 'Select a host to see ISP and location in the inspector.'}
+                </p>
+                <div className="graph-workspace">
+                  <div className="graph-frame">
+                    <div className="graph-toolbar" role="toolbar" aria-label="Graph view controls">
+                      <button type="button" className="graph-tool-btn" onClick={graphFit} title="Fit all">
+                        Fit
+                      </button>
+                      <button type="button" className="graph-tool-btn" onClick={graphZoomOut} title="Zoom out">
+                        −
+                      </button>
+                      <button type="button" className="graph-tool-btn" onClick={graphZoomIn} title="Zoom in">
+                        +
+                      </button>
+                      <button type="button" className="graph-tool-btn graph-tool-btn--accent" onClick={runRelayout} title="Re-run layout">
+                        Re-layout
+                      </button>
+                      <button
+                        type="button"
+                        className="graph-tool-btn"
+                        onClick={downloadGraphPng}
+                        title="Download graph as PNG"
+                      >
+                        PNG
+                      </button>
+                    </div>
+                    <div ref={graphContainerRef} className="graph-canvas" />
+                  </div>
+                  <aside className="graph-inspector" aria-label="Host inspector">
+                    <h3 className="inspector-title">Inspector</h3>
+                    {!selectedNodeIp ? (
+                      <p className="inspector-placeholder">
+                        Click a node on the graph or an entry in <strong>Top Talkers</strong> to load ISP
+                        and location details.
+                      </p>
+                    ) : (
+                      <>
+                        <p className="inspector-ip">{selectedNodeIp}</p>
+                        {isFetchingGeo ? (
+                          <p className="geo-loading">Fetching ISP details…</p>
+                        ) : geoDetails ? (
+                          <pre className="geo-info">{formatGeoDetails(geoDetails)}</pre>
+                        ) : null}
+                      </>
+                    )}
+                  </aside>
+                </div>
+              </article>
+
+              <article className="card talkers-card">
+                <h2>Top Talkers</h2>
+                <p className="talkers-lead">By total bytes. Click to focus on the graph.</p>
+                <ol className="talker-list">
+                  {topTalkers.map((node) => {
+                    const active = selectedNodeIp === node.ip
+                    return (
+                      <li key={node.ip}>
+                        <button
+                          type="button"
+                          className={`talker-row${active ? ' talker-row--active' : ''}`}
+                          onClick={() => handleTalkerActivate(node.ip)}
+                        >
+                          <span className="talker-row-main">
+                            <strong>{node.ip}</strong>
+                            <span className="talker-bytes">{formatBytes(node.totalBytes)}</span>
+                          </span>
+                          <small>
+                            {node.outgoingPackets} out / {node.incomingPackets} in packets
+                          </small>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </article>
+            </section>
+          </>
+        )}
+      </main>
       <ChatPanel
         sessionId={sessionId}
         digest={digest}
         openIps={openIps}
         onSelectIp={graph ? handleChatIp : null}
+        onTrySample={() => void handleTrySample()}
         onNewSession={() => setSessionId(startNewSession())}
         onDeleted={() => setDigest(null)}
       />
-
-      {graph && (
-        <>
-          <section className="metrics" aria-label="Capture metrics">
-            <article>
-              <h2>Packets In File</h2>
-              <p>{graph.summary.totalPackets}</p>
-            </article>
-            <article>
-              <h2>IPv4 Packets Seen</h2>
-              <p>{graph.summary.ipv4Packets}</p>
-            </article>
-            <article>
-              <h2>Graphable Packets</h2>
-              <p>{graph.summary.processedPackets}</p>
-            </article>
-            <article>
-              <h2>Conversations</h2>
-              <p>{graph.summary.edgeCount}</p>
-            </article>
-            <article>
-              <h2>Unique Hosts</h2>
-              <p>{graph.summary.nodeCount}</p>
-            </article>
-            <article>
-              <h2>Traffic Volume</h2>
-              <p>{formatBytes(graph.summary.bytes)}</p>
-            </article>
-          </section>
-
-          <section className="card export-card" aria-label="Export downloads">
-            <h2>Exports</h2>
-            <p className="export-lead">
-              CSV and JSON use UTF-8. Public IPs exclude private, loopback, link-local, and multicast
-              ranges ({publicIpCount} in this capture).
-            </p>
-            <div className="export-actions">
-              <button type="button" className="export-btn" onClick={downloadPublicIpsCsv}>
-                Public IPs (CSV)
-              </button>
-              <button type="button" className="export-btn" onClick={downloadFlowsCsv}>
-                All flows (CSV)
-              </button>
-              <button type="button" className="export-btn" onClick={downloadGraphJson}>
-                Graph (JSON)
-              </button>
-              <button type="button" className="export-btn" onClick={downloadGraphPng}>
-                Graph image (PNG)
-              </button>
-            </div>
-          </section>
-
-          {flags && (
-            <FlagsSummary
-              flags={flags}
-              packets={graph.packets}
-              selectedPacketIndex={selectedPacket?.index ?? null}
-              onSelectPacket={setSelectedPacket}
-              onSelectNode={handleTalkerActivate}
-            />
-          )}
-
-          <section className="card packets-card" aria-label="Packet list">
-            <h2>Packets</h2>
-            <p className="packets-lead">
-              All {graph.packets.length.toLocaleString()} IPv4 packets. Filter by protocol, address, or port; click a row to inspect raw bytes.
-            </p>
-            <PacketTable
-              packets={graph.packets}
-              selectedIndex={selectedPacket?.index ?? null}
-              packetFlags={flags?.packetFlags ?? new Map()}
-              onSelect={setSelectedPacket}
-            />
-            {selectedPacket && (
-              <HexDump
-                record={selectedPacket}
-                baseSec={graph.packets[0]?.timestampSec ?? 0}
-                baseUsec={graph.packets[0]?.timestampUsec ?? 0}
-                flags={flags?.packetFlags.get(selectedPacket.index)}
-              />
-            )}
-          </section>
-
-          <section className="grid-layout">
-            <article className="card graph-card">
-              <div className="graph-card-header">
-                <div>
-                  <h2>Communication Graph</h2>
-                  <p className="graph-card-lead">
-                    Internal hosts form the core, external hosts the outer ring. Arrows follow packet
-                    direction. Scroll to zoom, drag the background to pan.
-                  </p>
-                </div>
-                <ul className="graph-legend" aria-label="Graph legend">
-                  <li><span className="legend-glyph legend-glyph--internal" aria-hidden="true" />Internal</li>
-                  <li><span className="legend-glyph legend-glyph--external" aria-hidden="true" />External</li>
-                  <li><span className="legend-glyph legend-glyph--flagged" aria-hidden="true" />Flagged</li>
-                </ul>
-              </div>
-              <p className="dense-tip">
-                {denseGraphMode
-                  ? 'Dense capture: edges are faded until you select one. Pick a host in the inspector or Top Talkers to zoom in.'
-                  : 'Select a host to see ISP and location in the inspector.'}
-              </p>
-              <div className="graph-workspace">
-                <div className="graph-frame">
-                  <div className="graph-toolbar" role="toolbar" aria-label="Graph view controls">
-                    <button type="button" className="graph-tool-btn" onClick={graphFit} title="Fit all">
-                      Fit
-                    </button>
-                    <button type="button" className="graph-tool-btn" onClick={graphZoomOut} title="Zoom out">
-                      −
-                    </button>
-                    <button type="button" className="graph-tool-btn" onClick={graphZoomIn} title="Zoom in">
-                      +
-                    </button>
-                    <button type="button" className="graph-tool-btn graph-tool-btn--accent" onClick={runRelayout} title="Re-run layout">
-                      Re-layout
-                    </button>
-                    <button
-                      type="button"
-                      className="graph-tool-btn"
-                      onClick={downloadGraphPng}
-                      title="Download graph as PNG"
-                    >
-                      PNG
-                    </button>
-                  </div>
-                  <div ref={graphContainerRef} className="graph-canvas" />
-                </div>
-                <aside className="graph-inspector" aria-label="Host inspector">
-                  <h3 className="inspector-title">Inspector</h3>
-                  {!selectedNodeIp ? (
-                    <p className="inspector-placeholder">
-                      Click a node on the graph or an entry in <strong>Top Talkers</strong> to load ISP
-                      and location details.
-                    </p>
-                  ) : (
-                    <>
-                      <p className="inspector-ip">{selectedNodeIp}</p>
-                      {isFetchingGeo ? (
-                        <p className="geo-loading">Fetching ISP details…</p>
-                      ) : geoDetails ? (
-                        <pre className="geo-info">{formatGeoDetails(geoDetails)}</pre>
-                      ) : null}
-                    </>
-                  )}
-                </aside>
-              </div>
-            </article>
-
-            <article className="card talkers-card">
-              <h2>Top Talkers</h2>
-              <p className="talkers-lead">By total bytes. Click to focus on the graph.</p>
-              <ol className="talker-list">
-                {topTalkers.map((node) => {
-                  const active = selectedNodeIp === node.ip
-                  return (
-                    <li key={node.ip}>
-                      <button
-                        type="button"
-                        className={`talker-row${active ? ' talker-row--active' : ''}`}
-                        onClick={() => handleTalkerActivate(node.ip)}
-                      >
-                        <span className="talker-row-main">
-                          <strong>{node.ip}</strong>
-                          <span className="talker-bytes">{formatBytes(node.totalBytes)}</span>
-                        </span>
-                        <small>
-                          {node.outgoingPackets} out / {node.incomingPackets} in packets
-                        </small>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ol>
-            </article>
-          </section>
-        </>
-      )}
-    </main>
+    </div>
   )
 }
 

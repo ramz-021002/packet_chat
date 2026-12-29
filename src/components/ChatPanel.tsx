@@ -5,7 +5,10 @@ import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNo
 import { MAX_MESSAGE_LENGTH } from '../shared/chat'
 import type { CaptureStatus, Digest } from '../shared/digest'
 import { formatBytes } from '../shared/format'
+import { hasSavedCapture, setHasSavedCapture } from '../lib/session'
+import { formatArguments } from '../lib/toolText'
 import { Answer } from './Answer'
+import { ToolResult } from './ToolResult'
 
 const SUGGESTIONS = [
   'Which host is sending the most data, and where?',
@@ -24,6 +27,8 @@ const TOOL_LABELS: Record<string, string> = {
   getTimeline: 'Timeline',
 }
 
+const UNREACHABLE_AFTER_MS = 6000
+
 interface Props {
   sessionId: string
   /** The capture opened on this page, or null when there is only a saved one. */
@@ -31,32 +36,96 @@ interface Props {
   /** Every address in the open capture. */
   openIps: Set<string> | null
   onSelectIp: ((ip: string) => void) | null
+  onTrySample: () => void
   onNewSession: () => void
   onDeleted: () => void
 }
 
+/** Docked beside the page on wide screens. On narrow ones it slides over the page. */
 export function ChatPanel(props: Props) {
+  const { sessionId, digest, onSelectIp, onTrySample, onNewSession, onDeleted } = props
+  const [open, setOpen] = useState(false)
+  const [deleted, setDeleted] = useState(false)
+  const active = digest !== null || (hasSavedCapture() && !deleted)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
   return (
-    <section className="card chat-card" aria-label="Chat about this capture">
-      <ChatErrorBoundary key={props.sessionId}>
-        <Suspense fallback={<p>Loading your session...</p>}>
-          <Chat {...props} />
-        </Suspense>
-      </ChatErrorBoundary>
-    </section>
+    <>
+      <button type="button" className="chat-open" aria-expanded={open} onClick={() => setOpen(true)}>
+        Ask the capture
+      </button>
+      {open && <div className="chat-backdrop" onClick={() => setOpen(false)} />}
+      <aside className={`chat-dock${open ? ' is-open' : ''}`} aria-label="Chat about this capture">
+        <button type="button" className="chat-close" aria-label="Close chat" onClick={() => setOpen(false)}>
+          ×
+        </button>
+        {active ? (
+          <ChatErrorBoundary key={sessionId}>
+            <Suspense fallback={<p className="chat-empty">Loading your session...</p>}>
+              <Chat
+                {...props}
+                onSelectIp={
+                  onSelectIp &&
+                  ((ip) => {
+                    setOpen(false)
+                    onSelectIp(ip)
+                  })
+                }
+                onNewSession={() => {
+                  setDeleted(false)
+                  onNewSession()
+                }}
+                onDeleted={() => {
+                  setDeleted(true)
+                  onDeleted()
+                }}
+              />
+            </Suspense>
+          </ChatErrorBoundary>
+        ) : (
+          <div className="chat-empty">
+            {deleted && <p role="status">Your data was deleted from the server.</p>}
+            <h2>Ask the capture</h2>
+            <p>Open a .pcap file, then ask about it in plain language. Try the sample to see how it works.</p>
+            <button type="button" className="upload-button" onClick={onTrySample}>
+              Try a sample
+            </button>
+            <PrivacyNote />
+          </div>
+        )}
+      </aside>
+    </>
   )
 }
 
-function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted }: Props) {
+function PrivacyNote() {
+  return (
+    <p className="chat-privacy">
+      Only addresses, ports, counts and flags are sent. The file and packet contents stay in your browser.
+    </p>
+  )
+}
+
+type ChatProps = Omit<Props, 'onTrySample'>
+
+function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted }: ChatProps) {
   const [connected, setConnected] = useState(false)
   const [status, setStatus] = useState<CaptureStatus | null>(null)
   const [notice, setNotice] = useState('')
   const [draft, setDraft] = useState('')
+  const [unreachable, setUnreachable] = useState(false)
   const logRef = useRef<HTMLDivElement | null>(null)
 
   const agent = useAgent({
     agent: 'PacketAgent',
     name: sessionId,
+    maxReconnectionDelay: 30_000,
     onOpen: () => setConnected(true),
     onClose: () => setConnected(false),
   })
@@ -73,7 +142,8 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
       (next) => {
         if (!current) return
         setStatus(next)
-        if (digest) setNotice('')
+        setHasSavedCapture(next.loaded)
+        setNotice('')
       },
       (reason: unknown) => {
         if (current) setNotice(messageOf(reason, 'Could not reach the session. Reload the page to try again.'))
@@ -88,6 +158,16 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
     const log = logRef.current
     if (log) log.scrollTop = log.scrollHeight
   }, [messages, busy, error])
+
+  // A refused WebSocket gives the page no reason, so after a while explain what it may be.
+  useEffect(() => {
+    if (connected) return
+    const timer = setTimeout(() => setUnreachable(true), UNREACHABLE_AFTER_MS)
+    return () => {
+      clearTimeout(timer)
+      setUnreachable(false)
+    }
+  }, [connected])
 
   const knownIps = useMemo(() => {
     if (!status?.loaded) return null
@@ -109,9 +189,9 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
       return
     }
     try {
-      setStatus(await call<CaptureStatus>('clearSession'))
+      await call<CaptureStatus>('clearSession')
       chat.clearHistory()
-      setNotice('Your data was deleted from the server.')
+      setHasSavedCapture(false)
       onDeleted()
     } catch (reason) {
       setNotice(messageOf(reason, 'Could not delete the data. Try again.'))
@@ -120,54 +200,57 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
 
   return (
     <>
-      <div className="chat-header">
-        <div>
-          <h2>Ask about this capture</h2>
-          <p>{describeStatus(status, digest !== null)}</p>
-        </div>
+      <header className="chat-header">
+        <h2>Ask the capture</h2>
         <div className="chat-header-actions">
-          <button type="button" className="export-btn" onClick={onNewSession}>
+          <button type="button" onClick={onNewSession}>
             New session
           </button>
-          <button type="button" className="export-btn" onClick={() => void deleteData()} disabled={!connected}>
+          <button type="button" onClick={() => void deleteData()} disabled={!connected}>
             Delete my data
           </button>
         </div>
-      </div>
-
-      {notice && (
-        <p className="status" role="status">
-          {notice}
+        <p className={`chat-status${connected && status?.loaded ? ' is-ready' : ''}`}>
+          {describeStatus(status, connected)}
         </p>
-      )}
+      </header>
 
-      <div className="chat-log" ref={logRef} role="log" aria-label="Conversation">
+      <div className="chat-log" ref={logRef} role="log" aria-label="Conversation" tabIndex={0}>
+        {messages.length === 0 && status?.loaded && (
+          <div className="chat-start">
+            <p>Every answer comes from the capture&apos;s own data, and you can open the rows behind it.</p>
+            <ul>
+              {SUGGESTIONS.map((suggestion) => (
+                <li key={suggestion}>
+                  <button type="button" disabled={!canAsk} onClick={() => ask(suggestion)}>
+                    {suggestion}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {messages.map((message) => (
           <Message key={message.id} message={message} knownIps={knownIps} onSelectIp={onSelectIp} />
         ))}
-        {busy && <p className="chat-working">Working on it...</p>}
+        {busy && <p className="chat-working">{describeProgress(messages.at(-1))}</p>}
         {error && (
-          <p className="status error" role="alert">
+          <p className="chat-error" role="alert">
             {messageOf(error, 'Something went wrong. Try again.')}
           </p>
         )}
+        {notice && (
+          <p className="chat-error" role="alert">
+            {notice}
+          </p>
+        )}
+        {unreachable && (
+          <p className="chat-error" role="alert">
+            The chat cannot be reached right now. Today&apos;s free limit may be used up, or the connection failed.
+            It keeps trying, and the rest of the page still works.
+          </p>
+        )}
       </div>
-
-      {status?.loaded && messages.length === 0 && (
-        <div className="chat-suggestions">
-          {SUGGESTIONS.map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              className="export-btn"
-              disabled={!canAsk}
-              onClick={() => ask(suggestion)}
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
-      )}
 
       <form
         className="chat-form"
@@ -176,29 +259,32 @@ function Chat({ sessionId, digest, openIps, onSelectIp, onNewSession, onDeleted 
           ask(draft)
         }}
       >
-        <input
-          type="text"
+        <textarea
+          rows={1}
           value={draft}
           maxLength={MAX_MESSAGE_LENGTH}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={status?.loaded ? 'Ask about hosts, ports, flags or timing' : 'Open a capture to start'}
+          onKeyDown={(event) => {
+            // Enter sends and Shift+Enter adds a line. Enter that picks a word in an input method does neither.
+            if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+            event.preventDefault()
+            ask(draft)
+          }}
+          placeholder="Ask about this capture"
           aria-label="Your question"
           disabled={!status?.loaded}
         />
         {busy ? (
-          <button type="button" className="upload-button" onClick={() => void stop()}>
+          <button type="button" onClick={() => void stop()}>
             Stop
           </button>
         ) : (
-          <button type="submit" className="upload-button" disabled={!canAsk || draft.trim() === ''}>
+          <button type="submit" disabled={!canAsk || draft.trim() === ''}>
             Ask
           </button>
         )}
       </form>
-      <p className="chat-privacy">
-        Only a summary is sent: addresses, ports, counts and flags. The file and packet contents stay in your
-        browser. Answers come from an AI model, so check anything important.
-      </p>
+      <PrivacyNote />
     </>
   )
 }
@@ -208,55 +294,55 @@ function Message({
   knownIps,
   onSelectIp,
 }: { message: UIMessage } & Pick<Props, 'onSelectIp'> & { knownIps: Set<string> | null }) {
-  const text = message.parts.map((part) => (part.type === 'text' ? part.text : '')).join('')
+  const text = message.parts
+    .flatMap((part) => (part.type === 'text' && part.text.trim() ? [part.text] : []))
+    .join('\n\n')
   if (message.role === 'user') {
-    return <div className="chat-message chat-message--user">{text}</div>
+    return <div className="chat-question">{text}</div>
   }
 
   const tools = message.parts.filter(isToolUIPart)
+  const names = [...new Set(tools.map((part) => toolLabel(getToolName(part))))]
   return (
-    <div className="chat-message">
-      {tools.length > 0 && (
-        <ul className="chat-tools" aria-label="Data used for this answer">
-          {tools.map((part) => {
-            const name = getToolName(part)
-            const failed = part.state === 'output-error'
-            return (
-              <li key={part.toolCallId}>
-                <details>
-                  <summary>
-                    {TOOL_LABELS[name] ?? name}
-                    {describeArguments(part.input)}
-                    {failed ? ' (failed)' : part.state === 'output-available' ? '' : ' (running)'}
-                  </summary>
-                  <pre>
-                    {failed ? part.errorText : JSON.stringify(part.output ?? part.input ?? {}, null, 2)}
-                  </pre>
-                </details>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+    <div className="chat-reply">
       {text && <Answer text={text} knownIps={knownIps} onSelectIp={onSelectIp} />}
+      {tools.length > 0 && (
+        <details className="chat-sources">
+          <summary>
+            Based on <strong>{names.join(', ')}</strong>
+          </summary>
+          {tools.map((part) => (
+            <section key={part.toolCallId}>
+              <h3>
+                {toolLabel(getToolName(part))}
+                <span>{formatArguments(part.input)}</span>
+              </h3>
+              {part.state === 'output-available' && <ToolResult value={part.output} />}
+              {part.state === 'output-error' && <p>This lookup failed: {part.errorText}</p>}
+            </section>
+          ))}
+        </details>
+      )}
     </div>
   )
 }
 
-function describeArguments(input: unknown): string {
-  if (typeof input !== 'object' || input === null) return ''
-  const used = Object.entries(input).filter(([, value]) => value !== null && value !== '')
-  return used.length > 0 ? `: ${used.map(([key, value]) => `${key} ${String(value)}`).join(', ')}` : ''
+function toolLabel(name: string): string {
+  return TOOL_LABELS[name] ?? name
 }
 
-function describeStatus(status: CaptureStatus | null, isOpen: boolean): string {
-  if (!status) return 'Connecting to your session...'
-  if (!status.loaded || !status.summary) return 'Open a .pcap file or try the sample to start.'
+function describeProgress(last: UIMessage | undefined): string {
+  const part = last?.role === 'assistant' ? last.parts.at(-1) : undefined
+  if (part && isToolUIPart(part)) return `Checking ${toolLabel(getToolName(part)).toLowerCase()}`
+  return part?.type === 'text' ? 'Writing' : 'Thinking'
+}
+
+function describeStatus(status: CaptureStatus | null, connected: boolean): string {
+  if (!connected) return status ? 'Reconnecting...' : 'Connecting...'
+  if (!status) return 'Reading the capture...'
+  if (!status.loaded || !status.summary) return 'No capture loaded'
   const { totalPackets, hosts, bytes } = status.summary
-  const size = `${totalPackets.toLocaleString()} packets, ${hosts.toLocaleString()} hosts, ${formatBytes(bytes)}`
-  return isOpen
-    ? `Ready: ${size}.`
-    : `Restored from your last visit: ${size}. Open the file again to see its graph and packets.`
+  return `${totalPackets.toLocaleString()} packets, ${hosts.toLocaleString()} hosts, ${formatBytes(bytes)}`
 }
 
 function messageOf(reason: unknown, fallback: string): string {
@@ -274,8 +360,9 @@ class ChatErrorBoundary extends Component<{ children: ReactNode }, { failed: boo
   render() {
     if (this.state.failed) {
       return (
-        <p className="status error" role="alert">
-          The chat could not load. Reload the page to try again. The rest of the page still works.
+        <p className="chat-empty" role="alert">
+          The chat could not load. Today&apos;s free limit may be used up, or the connection failed. The rest of
+          the page still works.
         </p>
       )
     }
