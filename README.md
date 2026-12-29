@@ -2,11 +2,11 @@
 
 Open a packet capture in your browser and ask questions about it in plain language. The capture file never leaves your machine.
 
-Live demo: not deployed yet.
+Live demo: **[packet-chat.7wwbf8m9w9.workers.dev](https://packet-chat.7wwbf8m9w9.workers.dev)**. Choose **Try a sample**, then ask a question.
 
-![The chat panel beside the traffic graph, with an answer about a port scan and the rows it came from](docs/screenshot.jpg)
+![The capture page with the chat panel beside it, showing an answer about a port scan](docs/screenshot.jpg)
 
-The answer in the screenshot was written by Gemma 4 12B running locally (`npm run dev:local`). The deployed app uses Llama 3.3 70B.
+The screenshot shows the live app, with an answer from Llama 3.3 70B.
 
 ## Assignment requirements
 
