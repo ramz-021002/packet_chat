@@ -6,7 +6,7 @@
   gap: 1.5rem;
 }
 
-/* —— Header —— */
+/* Header */
 .hero-banner {
   background: var(--surface-card);
   border: 1px solid var(--border);
@@ -145,7 +145,7 @@
   color: var(--text-strong);
 }
 
-/* —— Upload —— */
+/* Upload */
 .control-panel {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -216,7 +216,7 @@
   color: var(--danger);
 }
 
-/* —— Metrics —— */
+/* Metrics */
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -248,7 +248,7 @@
   font-weight: 500;
 }
 
-/* —— Exports —— */
+/* Exports */
 .export-card {
   padding: 1.15rem 1.25rem;
 }
@@ -293,7 +293,7 @@
   color: var(--text-strong);
 }
 
-/* —— Main grid —— */
+/* Main grid */
 .grid-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
@@ -396,7 +396,7 @@
   border: 1px solid var(--border);
 }
 
-/* —— Graph workspace (dark viewport) —— */
+/* Graph workspace (dark viewport) */
 .graph-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 270px);
@@ -531,7 +531,7 @@
   word-wrap: break-word;
 }
 
-/* —— Top talkers —— */
+/* Top talkers */
 .talkers-lead {
   margin: 0.3rem 0 0;
   font-size: 0.8125rem;
@@ -613,7 +613,7 @@
   font-size: 0.75rem;
 }
 
-/* —— Protocol badges —— */
+/* Protocol badges */
 .proto-badge {
   display: inline-block;
   padding: 0.1em 0.45em;
@@ -630,7 +630,7 @@
 .proto-badge--icmp { background: var(--proto-icmp-bg); color: var(--proto-icmp-fg); }
 .proto-badge--other { background: var(--surface-muted); color: var(--text-muted); }
 
-/* —— Security flags —— */
+/* Security flags */
 .flags-card {
   padding: 1.15rem 1.25rem;
 }
@@ -761,7 +761,7 @@
   transform: rotate(180deg);
 }
 
-/* —— Expanded flag detail —— */
+/* Expanded flag detail */
 .flag-rule-detail {
   padding: 0.25rem 0.8rem 0.75rem;
   border-top: 1px solid var(--border);
@@ -872,7 +872,7 @@
   color: var(--text-muted);
 }
 
-/* —— Packet list —— */
+/* Packet list */
 .packets-card {
   padding: 1.25rem;
 }
@@ -1012,7 +1012,7 @@
   transition: background 0.07s ease;
 }
 
-/* Virtualization spacers — must contribute exactly their inline height */
+/* Virtualization spacers: must contribute exactly their inline height */
 .packet-spacer td {
   padding: 0;
   border: none;
@@ -1083,7 +1083,7 @@ html[data-theme='dark'] .packet-row:hover {
   color: var(--text-muted);
 }
 
-/* —— Hex dump —— */
+/* Hex dump */
 .hex-dump-panel {
   margin-top: 1rem;
   border-radius: 8px;

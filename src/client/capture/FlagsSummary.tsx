@@ -70,7 +70,7 @@ export function FlagsSummary({ flags, packets, selectedPacketIndex, onSelectPack
         <div>
           <h2>Security Flags</h2>
           <p className="flags-lead">
-            Heuristic rules — review in context before drawing conclusions. Click a rule to see what triggered it.
+            These are heuristic rules, so review them in context before drawing conclusions. Click a rule to see what triggered it.
           </p>
         </div>
         <div className="flags-counts">
@@ -170,7 +170,7 @@ export function FlagsSummary({ flags, packets, selectedPacketIndex, onSelectPack
                           })}
                         </ul>
                         {hiddenCount > 0 && (
-                          <p className="flag-entry-more">+{hiddenCount.toLocaleString()} more packet{hiddenCount > 1 ? 's' : ''} — use the packet filter below to see them all.</p>
+                          <p className="flag-entry-more">+{hiddenCount.toLocaleString()} more packet{hiddenCount > 1 ? 's' : ''}. Use the packet filter below to see them all.</p>
                         )}
                       </div>
                     )}

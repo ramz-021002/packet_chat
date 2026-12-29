@@ -78,35 +78,35 @@ export function computeFlags(graph: CommunicationGraph): FlagResult {
       const f = pkt.tcpFlags
       if (f === 0) {
         addPacket(pkt.index, { rule: 'TCP Null Scan', severity: 'high',
-          detail: 'No TCP flags set — stealth scan technique' })
+          detail: 'No TCP flags set: stealth scan technique' })
       } else if (f === TCP_FIN) {
         addPacket(pkt.index, { rule: 'TCP FIN Scan', severity: 'high',
-          detail: 'Only FIN flag set — stealth scan technique' })
+          detail: 'Only FIN flag set: stealth scan technique' })
       } else if ((f & (TCP_FIN | TCP_PSH | TCP_URG)) === (TCP_FIN | TCP_PSH | TCP_URG)) {
         addPacket(pkt.index, { rule: 'TCP Xmas Scan', severity: 'high',
-          detail: 'FIN + PSH + URG set — Xmas tree scan technique' })
+          detail: 'FIN + PSH + URG set: Xmas tree scan technique' })
       } else if ((f & (TCP_SYN | TCP_RST)) === (TCP_SYN | TCP_RST)) {
         addPacket(pkt.index, { rule: 'Invalid TCP Flags', severity: 'high',
-          detail: 'SYN + RST simultaneously set — malformed or crafted packet' })
+          detail: 'SYN + RST simultaneously set: malformed or crafted packet' })
       }
     }
 
     // IP fragments
     if (pkt.isFragment) {
       addPacket(pkt.index, { rule: 'IP Fragment', severity: 'low',
-        detail: 'Fragmented IP packet — can be used to evade deep-packet inspection' })
+        detail: 'Fragmented IP packet, which can be used to evade deep-packet inspection' })
     }
 
     // Oversized ICMP (potential tunnel or flood)
     if (pkt.protocol === 'ICMP' && pkt.ipLength > 1000) {
       addPacket(pkt.index, { rule: 'Oversized ICMP', severity: 'medium',
-        detail: `${pkt.ipLength}-byte ICMP packet — possible ICMP tunnel or amplification` })
+        detail: `${pkt.ipLength}-byte ICMP packet: possible ICMP tunnel or amplification` })
     }
 
     // Oversized DNS (potential tunneling)
     if (pkt.protocol === 'UDP' && (pkt.srcPort === 53 || pkt.dstPort === 53) && pkt.ipLength > 512) {
       addPacket(pkt.index, { rule: 'Oversized DNS', severity: 'medium',
-        detail: `${pkt.ipLength}-byte DNS packet — possible DNS tunneling` })
+        detail: `${pkt.ipLength}-byte DNS packet: possible DNS tunneling` })
     }
 
     // Known malicious/suspicious port
@@ -116,7 +116,7 @@ export function computeFlags(graph: CommunicationGraph): FlagResult {
     if (portInfo != null) {
       const port = dstInfo ? pkt.dstPort! : pkt.srcPort!
       addPacket(pkt.index, { rule: 'Suspicious Port', severity: portInfo.severity,
-        detail: `Port ${port} — ${portInfo.desc}` })
+        detail: `Port ${port}: ${portInfo.desc}` })
 
       // Also flag the edge once (deduplicated)
       const edgeKey = `${pkt.src}>${pkt.dst}`
@@ -146,7 +146,7 @@ export function computeFlags(graph: CommunicationGraph): FlagResult {
     byDst.set(pkt.dst, ports)
     srcDstPorts.set(pkt.src, byDst)
 
-    // Host sweep tracking — only internal targets. A host legitimately fans out
+    // Host sweep tracking: only internal targets. A host legitimately fans out
     // to many public servers on one port (e.g. web browsing on 443), so counting
     // public destinations produces false positives on ordinary capture machines.
     if (isPrivateOrReservedIp(pkt.dst)) {
@@ -171,7 +171,7 @@ export function computeFlags(graph: CommunicationGraph): FlagResult {
     for (const [port, hosts] of byPort) {
       if (hosts.size >= HOST_SWEEP_THRESHOLD) {
         addNode(src, { rule: 'Host Sweep', severity: 'high',
-          detail: `Probed ${hosts.size} internal hosts on port ${port} — possible network sweep` })
+          detail: `Probed ${hosts.size} internal hosts on port ${port}: possible network sweep` })
       }
     }
   }
@@ -186,7 +186,7 @@ export function computeFlags(graph: CommunicationGraph): FlagResult {
       node.outgoingBytes / node.incomingBytes >= EXFIL_RATIO
     ) {
       addNode(node.ip, { rule: 'High Outbound Volume', severity: 'medium',
-        detail: `Sent ${fmtMB(node.outgoingBytes)} vs received ${fmtMB(node.incomingBytes)} — ${Math.round(node.outgoingBytes / node.incomingBytes)}× asymmetry` })
+        detail: `Sent ${fmtMB(node.outgoingBytes)} vs received ${fmtMB(node.incomingBytes)}: ${Math.round(node.outgoingBytes / node.incomingBytes)}× asymmetry` })
     }
   }
 

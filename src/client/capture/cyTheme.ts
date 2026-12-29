@@ -51,7 +51,7 @@ export function buildCytoscapeStyles(
       },
     },
     {
-      // Internal / private hosts — squares
+      // Internal / private hosts: squares
       selector: 'node[role = "internal"]',
       style: {
         shape: 'round-rectangle',
@@ -60,7 +60,7 @@ export function buildCytoscapeStyles(
       },
     },
     {
-      // External / public hosts — circles
+      // External / public hosts: circles
       selector: 'node[role = "external"]',
       style: {
         shape: 'ellipse',
@@ -120,7 +120,7 @@ export function buildCytoscapeStyles(
         'background-color': isDark ? '#737373' : '#818cf8',
       },
     },
-    // Flag severity — placed after selected so they can still be seen when unselected
+    // Flag severity, placed after selected so they can still be seen when unselected
     {
       selector: 'node.flag-high',
       style: {

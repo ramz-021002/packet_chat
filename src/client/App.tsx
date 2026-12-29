@@ -145,7 +145,7 @@ function App() {
     if (!graphContainerRef.current || !graph || !layoutOpts) {
       return
     }
-    // flags intentionally read from closure — listed in deps below
+    // flags intentionally read from closure, listed in deps below
 
     graphRef.current?.destroy()
     cyRef.current = null

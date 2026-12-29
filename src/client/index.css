@@ -2,7 +2,7 @@ html {
   --sans: 'DM Sans', system-ui, -apple-system, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --heading: 'DM Sans', system-ui, sans-serif;
-  /* Graph area — taller viewport */
+  /* Graph area: taller viewport */
   --graph-viewport: min(74vh, 720px);
   --graph-viewport-min: 400px;
 }
@@ -60,7 +60,7 @@ html[data-theme='light'] {
 }
 
 html[data-theme='dark'] {
-  /* Neutral black / charcoal — no blue tint */
+  /* Neutral black / charcoal, no blue tint */
   --surface-page: #050505;
   --surface-card: #0c0c0c;
   --surface-muted: #141414;

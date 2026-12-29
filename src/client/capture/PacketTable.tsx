@@ -93,7 +93,7 @@ export function PacketTable({ packets, selectedIndex, packetFlags, onSelect }: P
         <input
           type="text"
           className="packet-filter"
-          placeholder="Filter — e.g. tcp, 443, 10.0.0.5, dns"
+          placeholder="Filter, e.g. tcp, 443, 10.0.0.5, dns"
           value={filterText}
           onChange={(e) => { setFilterText(e.target.value); resetScroll() }}
           spellCheck={false}

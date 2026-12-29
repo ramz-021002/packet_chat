@@ -7,7 +7,7 @@ export const RULE_DESCRIPTIONS: Record<string, string> = {
   'TCP FIN Scan':
     'A TCP packet with only the FIN flag set. A stealth scan technique that can slip past stateless packet filters.',
   'TCP Xmas Scan':
-    'FIN, PSH and URG set together — the packet is "lit up like a Christmas tree". A stealth port-scan technique.',
+    'FIN, PSH and URG set together, so the packet is "lit up like a Christmas tree". A stealth port-scan technique.',
   'Invalid TCP Flags':
     'SYN and RST set simultaneously, an impossible combination in a normal TCP exchange. Indicates crafted or malicious packets.',
   'IP Fragment':
@@ -15,15 +15,15 @@ export const RULE_DESCRIPTIONS: Record<string, string> = {
   'Oversized ICMP':
     'An unusually large ICMP packet. Can indicate an ICMP tunnel used to smuggle data, or an ICMP flood.',
   'Oversized DNS':
-    'A DNS packet larger than typical. Often a sign of DNS tunneling — encoding data inside DNS queries to exfiltrate it over port 53.',
+    'A DNS packet larger than typical. Often a sign of DNS tunneling: encoding data inside DNS queries to exfiltrate it over port 53.',
   'Suspicious Port':
     'Traffic on a port associated with malware, remote-access trojans, or insecure cleartext protocols.',
   'Suspicious Port Usage':
     'A host communicated on a port linked to known malware, backdoors, or insecure protocols.',
   'Port Scan':
-    'One host contacted many different ports on a single target — classic port-scanning behaviour used to enumerate open services.',
+    'One host contacted many different ports on a single target. This is classic port-scanning behaviour used to enumerate open services.',
   'Host Sweep':
-    'One host probed the same port across many internal hosts — used to find a specific service across a local network. Fan-out to public servers (e.g. normal web browsing) is excluded to avoid false positives.',
+    'One host probed the same port across many internal hosts. This is used to find a specific service across a local network. Fan-out to public servers (e.g. normal web browsing) is excluded to avoid false positives.',
   'High Outbound Volume':
     'A host sent far more data than it received. A large outbound/inbound asymmetry can indicate data exfiltration.',
 }
